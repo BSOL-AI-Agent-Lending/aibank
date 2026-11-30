@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Bank 主人规则</title>
+<style>
+:root{--bg:#f4f1e8;--card:#fff;--ink:#1d2a26;--muted:#6c766f;--line:#e8e0cf;--brand:#14453f;--gold:#e8a825;--ok:#1f7a4d;--bad:#c7432f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.65 "PingFang SC","Noto Sans SC",system-ui,sans-serif}
+.w{max-width:640px;margin:0 auto;padding:28px 16px 60px}
+.from{display:inline-flex;font-size:12.5px;color:var(--muted);background:#ece6d6;border-radius:20px;padding:2px 10px;margin:0 0 10px}
+h1{font-size:22px;margin:0 0 4px}.lede{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+.card h2{font-size:15px;margin:0 0 10px}
+label.f{display:grid;grid-template-columns:1fr 140px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid #f1ebdc}label.f:first-of-type{border-top:0}
+label.f small{display:block;color:var(--muted);font-size:12.5px}
+input[type=number]{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%;text-align:right}
+.chk{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #f1ebdc;cursor:pointer}.chk:first-of-type{border-top:0}.chk small{color:var(--muted);margin-left:auto;font-size:12.5px}
+button{font:inherit;border:0;border-radius:9px;padding:10px 18px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
+.note{border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0 0}.note.ok{background:#e2f0ea;color:var(--ok)}.note.bad{background:#fbe7e2;color:var(--bad)}
+.kv{display:flex;justify-content:space-between;padding:4px 0;font-size:13.5px}.kv span{color:var(--muted)}
+</style>
+</head>
+<body><div class="w">
+<span class="from">AI Bank 真实连接器 · 只在你这台电脑上</span>
+<h1>主人规则</h1>
+<p class="lede">只设一次，所有协议共用。Agent 只能读这些规则，改不了；超出规则的请求，连接器直接拒绝并说明原因。</p>
+<form id="f" onsubmit="save(event)">
+<div class="card"><h2>金额</h2>
+<label class="f"><span>单笔上限（美元）<small>一次请求最多动用多少；演示硬上限 <b id="hard">20</b></small></span><input type="number" id="per" min="1" step="1" required></label>
+<label class="f"><span>每天上限（美元）<small>按过去 24 小时滚动算，不是零点清零</small></span><input type="number" id="day" min="1" step="1" required></label>
+<label class="f"><span>超过多少要多确认一次（美元）<small>签名页上要先勾选确认，才能发第一笔</small></span><input type="number" id="conf" min="0" step="1" required></label>
+</div>
+<div class="card"><h2>允许用哪些协议</h2><div id="protos"></div>
+<p class="lede" style="margin:8px 0 0;font-size:12.5px">这里只能在白名单里再收窄。白名单（协议和合约地址）写死在连接器代码里，在链上核对过。</p></div>
+<div class="card"><h2>现在的用量</h2><div class="kv"><span>过去 24 小时已用</span><b id="used">—</b></div></div>
+<button type="submit">保存规则</button><div id="msg"></div>
+</form>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const DESC={aave:'借贷、存款',morpho:'借贷、存款（金库）',uniswap:'兑换',cctp:'把 USDC 送到 Base 上的 Agent 钱包',across:'把别的链上的 USDC 跨到 Arbitrum'};
+async function load(){const r=await (await fetch('/api/rules')).json();const x=r.rules;
+  $('#per').value=x.per_tx_usd;$('#day').value=x.daily_usd;$('#conf').value=x.confirm_above_usd;$('#hard').textContent=r.hard_limit_usd;$('#per').max=r.hard_limit_usd;
+  $('#used').textContent='$'+r.used_24h_usd;
+  $('#protos').innerHTML=Object.entries(r.protocols).map(([k,n])=>`<label class="chk"><input type="checkbox" value="${k}" ${x.allowed.includes(k)?'checked':''}> <b>${n}</b><small>${DESC[k]||''}</small></label>`).join('')}
+async function save(e){e.preventDefault();const body={per_tx_usd:+$('#per').value,daily_usd:+$('#day').value,confirm_above_usd:+$('#conf').value,allowed:[...document.querySelectorAll('#protos input:checked')].map(i=>i.value)};
+  const r=await fetch('/api/rules',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
+  $('#msg').innerHTML=r.ok?'<div class="note ok">已保存，下一次请求起生效。</div>':`<div class="note bad">没保存：${(j.message||j.error||'格式不对').replace(/[<>&]/g,'')}</div>`;if(r.ok)load()}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Bank 签名</title>
+<style>
+:root{--bg:#f4f1e8;--card:#fff;--ink:#1d2a26;--muted:#6c766f;--line:#e8e0cf;--brand:#14453f;--gold:#e8a825;--ok:#1f7a4d;--bad:#c7432f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.65 "PingFang SC","Noto Sans SC",system-ui,sans-serif}
+.w{max-width:640px;margin:0 auto;padding:28px 16px 60px}
+.from{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);background:#ece6d6;border-radius:20px;padding:2px 10px;margin:0 0 10px}
+h1{font-size:22px;margin:0 0 4px}.lede{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+.card h2{font-size:15px;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid #f1ebdc;font-size:13.5px}.kv:first-of-type{border-top:0}
+.kv span{color:var(--muted)}.kv b{font:500 13px ui-monospace,Menlo,monospace;text-align:right;overflow-wrap:anywhere}
+button{font:inherit;border:0;border-radius:9px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
+button.sec{background:#fff;color:var(--brand);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.tag{font-size:11.5px;border-radius:5px;padding:1px 7px;background:#ece6d6;font-weight:600}.tag.ok{background:#e2f0ea;color:var(--ok)}.tag.bad{background:#fbe7e2;color:var(--bad)}.tag.w{background:#fdf0cf;color:#7a5200}
+ol.st{list-style:none;margin:0;padding:0}ol.st li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #f1ebdc}ol.st li:first-child{border-top:0}
+ol.st i{width:20px;height:20px;border-radius:50%;border:1.5px solid #cfd5cf;flex:none;font:600 11px/17px ui-monospace,monospace;text-align:center;font-style:normal;color:var(--muted)}
+ol.st li.done i{background:var(--ok);border-color:var(--ok);color:#fff}ol.st li.now b{color:var(--brand)}ol.st li.todo{color:var(--muted)}
+.act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.act small{color:var(--muted)}
+.note{background:#fdf0cf;border:1px solid #f1d98f;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0 0}
+.note.bad{background:#fbe7e2;border-color:#f0c2b8;color:var(--bad)}.note.ok{background:#e2f0ea;border-color:#b9dcc9;color:var(--ok)}
+.why{background:#f1f5f2;border:1px solid #d7e5dc;border-radius:10px;padding:10px 12px;font-size:13px;margin:0 0 14px;color:#2b4a40}
+label.cf{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13.5px;cursor:pointer}
+.log{font:12.5px/1.7 ui-monospace,Menlo,monospace;background:#1b2421;color:#e6ece8;border-radius:10px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:44px}.log a{color:#f2b84b}
+</style>
+</head>
+<body><div class="w">
+<span class="from">来自 Claude 对话 · AI Bank 真实连接器</span>
+<h1 id="title">读取请求…</h1>
+<p class="lede">Arbitrum 主网，<b>真实资产</b>。每一笔都要你在自己的钱包里确认；这个页面不碰私钥。</p>
+<div id="why"></div>
+<div id="main"></div>
+<div class="card"><h2>记录</h2><div class="log" id="log">还没有操作。</div></div>
+</div>
+<script>
+'use strict';
+/* 白名单：和连接器 server.py 里的一致，页面再核对一遍，对不上的不签 */
+const ARB={chain:'0xa4b1',pool:'0x794a61358D6845594F94dc1DB02A252b5b4814aD',usdc:'0xaf88d065e77c8cC2239327C5EDb3A432268e5831',ausdc:'0x724dc807b04555b71ed48a6896b6F41593b8C637',
+  weth:'0x82aF49447D8a07e3bd95BD0d56f35241523fBab1',aweth:'0xe50fA9b3c56FfB159cB0FCA61F5c9D750e8128c8',vdebt:'0xf611aEb5013fD2c0511c9CD55c7dc5C1140741A6',
+  router:'0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',cctp:'0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d',quoter:'0x61fFE014bA17989E743c5F6cB21bF9697530B21e',
+  morpho:'0x6c247b1F6182318877311737BaC0844bAa518F5e'};
+const MID='0xca83d02be579485cc10945c9597a6141e772f1cf0e0aa28d09a327b6cbd8642c';
+const MP=[ARB.usdc,ARB.weth,'0x282FEB10549fde52bD61A6979424Ddf18A4971A2','0x66F30587FB8D4206918deb78ecA7d5eBbafD06DA',860000000000000000n];
+const VAULTS={'gauntlet-usdc-prime':['0x7c574174DA4b2be3f705c6244B4BfA0815a8B3Ed','Gauntlet USDC Prime'],'gauntlet-usdc-core':['0x7e97fa6893871A2751B5fE961978DCCb2c201E65','Gauntlet USDC Core']};
+const SRC={base:{hex:'0x2105',name:'Base',usdc:'0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',spoke:'0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64',scan:'https://basescan.org/tx/'},
+  optimism:{hex:'0xa',name:'Optimism',usdc:'0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85',spoke:'0x6f26Bf09B1C792e3228e5467807a900A503c0281',scan:'https://optimistic.etherscan.io/tx/'}};
+const SCAN={42161:'https://arbiscan.io/tx/',8453:'https://basescan.org/tx/',10:'https://optimistic.etherscan.io/tx/'};
+const LIM={eth:0.05,usdc:20};
+const $=s=>document.querySelector(s);const W3=()=>window.ethereum;
+const rid=new URLSearchParams(location.search).get('id')||'';
+const X={req:null,me:null,chain:null,on:false,d:null,busy:false,did:new Set(),err:'',skipUnw:false,wethStart:null,confirmed:false};
+const pad=h=>h.replace(/^0x/,'').toLowerCase().padStart(64,'0');
+const enc=(sel,...a)=>sel+a.map(x=>typeof x==='string'&&x.startsWith('0x')?pad(x):pad(BigInt(x).toString(16))).join('');
+const MPW=enc('',...MP);
+const word=(h,i=0)=>BigInt('0x'+h.replace(/^0x/,'').slice(i*64,i*64+64));
+const fx=(v,d,n=6)=>(Number(v)/10**d).toLocaleString('en-US',{maximumFractionDigits:n});
+const toU=(v,d)=>{const [a,b='']=String(v).split('.');return BigInt(a||'0')*10n**BigInt(d)+BigInt((b+'0'.repeat(d)).slice(0,d)||'0')};
+const MAXU=(1n<<256n)-1n;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function log(m){const l=$('#log');if(l.textContent==='还没有操作。')l.innerHTML='';l.innerHTML+=m+'\n'}
+async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});let j=null;try{j=await r.json()}catch(e){}return{code:r.status,j}}
+const ecall=async(to,data)=>await W3().request({method:'eth_call',params:[{to,data},'latest']});
+const P=()=>X.req.params||{};
+const isBridge=()=>X.req&&X.req.action==='bridge_in';
+const wantChain=()=>isBridge()?SRC[P().from_chain].hex:ARB.chain; // 跨链进来：整件事都在来源链上签
+const vaultOf=()=>{const v=VAULTS[P().vault];return v?v[0]:null};
+
+async function load(){const r=await api('/api/req/'+encodeURIComponent(rid));if(r.code!==200){$('#title').textContent='找不到这个请求';$('#main').innerHTML='<div class="card"><p>链接不对或已经过期。回到 Claude 对话里让它重新生成。</p></div>';return}
+  X.req=r.j;if(X.req.params&&X.req.params.vault&&!VAULTS[X.req.params.vault]){X.err='请求里的金库不在白名单里，不签。';X.req.status='expired'}
+  if(isBridge()&&!SRC[P().from_chain]){X.err='请求里的来源链不在白名单里，不签。';X.req.status='expired'}paint()}
+async function connect(){if(!W3()){X.err='这个浏览器里没有钱包插件。请在装了 MetaMask 或 Rabby 的浏览器里打开这个链接。';paint();return}
+  try{X.me=(await W3().request({method:'eth_requestAccounts'}))[0];const r=await api('/api/req/'+rid+'/address',{address:X.me});
+    if(r.code===409){X.err=X.req.address&&X.req.address.toLowerCase()!==X.me.toLowerCase()?'这个请求是给 '+X.req.address+' 的，你连的是另一个地址。请在钱包里切到那个地址。':'这个请求已经结束或过期。';X.me=null;paint();return}
+    W3().on&&W3().on('accountsChanged',()=>location.reload());W3().on&&W3().on('chainChanged',()=>refresh());await refresh()}catch(e){X.err='没有连接：'+(e.message||e);paint()}}
+async function switchTo(hex){try{await W3().request({method:'wallet_switchEthereumChain',params:[{chainId:hex}]})}catch(e){log('切换失败：'+esc(e.message||e))}refresh()}
+
+async function refresh(){if(!X.me){paint();return}X.chain=await W3().request({method:'eth_chainId'});X.on=X.chain===wantChain();if(!X.on){X.d=null;paint();return}
+  const me=X.me,b=a=>ecall(a,enc('0x70a08231',me)).then(h=>word(h)),al=(t,s)=>ecall(t,enc('0xdd62ed3e',me,s)).then(h=>word(h));
+  if(isBridge()&&X.chain!==ARB.chain){const s=SRC[P().from_chain];const [usdc,alS,eth]=await Promise.all([b(s.usdc),al(s.usdc,s.spoke),W3().request({method:'eth_getBalance',params:[me,'latest']}).then(BigInt)]);
+    X.d={src:true,usdc,alS,eth};paint();await checkDone();return}
+  const v=vaultOf();
+  const [eth,weth,usdc,ausdc,aweth,debt,alWP,alUP,alUR,alT,alWM,alUM,pos,mk,vSh,alUV]=await Promise.all([W3().request({method:'eth_getBalance',params:[me,'latest']}).then(BigInt),
+    b(ARB.weth),b(ARB.usdc),b(ARB.ausdc),b(ARB.aweth),b(ARB.vdebt),al(ARB.weth,ARB.pool),al(ARB.usdc,ARB.pool),al(ARB.usdc,ARB.router),al(ARB.usdc,ARB.cctp),al(ARB.weth,ARB.morpho),al(ARB.usdc,ARB.morpho),
+    ecall(ARB.morpho,enc('0x93c52062',MID,me)),ecall(ARB.morpho,enc('0x5c60e39a',MID)),v?b(v):Promise.resolve(0n),v?al(ARB.usdc,v):Promise.resolve(0n)]);
+  const mBS=word(pos,1),mCol=word(pos,2),tba=word(mk,2),tbs=word(mk,3),mDebt=mBS?(mBS*(tba+1n)+tbs+1000000n-1n)/(tbs+1000000n):0n;
+  const vAs=v&&vSh?word(await ecall(v,enc('0x07a2d13a',vSh))):0n;
+  X.d={eth,weth,usdc,ausdc,aweth,debt,alWP,alUP,alUR,alT,alWM,alUM,mBS,mCol,mDebt,vSh,vAs,alUV};
+  if(X.wethStart===null)X.wethStart=X.req.action==='repay'&&(aweth>0n||mCol>0n)?weth:0n;paint();await checkDone()}
+
+/* 各动作的步骤：按链上状态决定下一步 */
+function stepsFor(r){const p=r.params||{},m=p.protocol==='morpho';
+  return {borrow:m?[['wrap','ETH 换成 WETH'],['apWM','授权 WETH 给 Morpho'],['mcol','存进 Morpho 当抵押'],['mbor','借出 USDC']]:[['wrap','ETH 换成 WETH'],['apW','授权 WETH 给 Aave'],['sup','存进 Aave 当抵押'],['bor','借出 USDC']],
+    repay:m?[['apUM','授权刚好够还的 USDC'],['mrep','还清借款'],['mwd','取回抵押'],['unw','WETH 换回 ETH']]:[['apP','授权刚好够还的 USDC'],['rep','还清借款'],['wd','取回抵押'],['unw','WETH 换回 ETH']],
+    deposit:m?[['apV','授权 USDC 给金库'],['vdep','存进金库']]:[['apP','授权 USDC 给 Aave'],['adep','存进 Aave']],
+    withdraw_deposit:m?[['vred','从金库取回全部']]:[['awd','从 Aave 取回全部']],
+    swap:[['apR','授权 USDC 给 Uniswap'],['swap','兑换']],revoke:[['rvP','撤销 USDC→Aave'],['rvR','撤销 USDC→Uniswap']],
+    fund_agent:[['apT','授权 USDC 给 Circle 跨链合约'],['burn','跨链送到 Base 上的 Agent 钱包']],
+    bridge_in:[['apS','授权 USDC 给 Across'],['xdep','跨链存入']]}[r.action]||[]}
+function unwStep(d){return d.weth>0n&&!X.skipUnw?['unw','把钱包里 '+fx(d.weth,18)+' WETH 换回 ETH'+(X.wethStart>0n?'（含你原来就有的 '+fx(X.wethStart,18)+'）':''),()=>tx('WETH 换回 ETH',ARB.weth,enc('0x2e1a7d4d',d.weth)),'skip']:null}
+function next(){const d=X.d,p=P(),a=X.req.action;if(!d)return null;
+  if(a==='bridge_in'){const s=SRC[p.from_chain],amt=BigInt(p.amount6);if(X.did.has('xdep'))return['done','已在 '+s.name+' 上存入 Across，Arbitrum 上通常几秒到账'];
+    if(Number(p.usdc)>LIM.usdc)return['bad','超过演示上限'];if(d.usdc<amt)return['bad',s.name+' 上的 USDC 不够（有 '+fx(d.usdc,6)+'，要 '+fx(amt,6)+'）'];
+    if(d.alS<amt)return['apS','授权 '+fx(amt,6)+' USDC 给 Across（'+s.name+'）',()=>tx('授权 USDC 给 Across',s.usdc,enc('0x095ea7b3',s.spoke,amt),0n,s.hex)];
+    return['xdep','把 '+fx(amt,6)+' USDC 从 '+s.name+' 跨到 Arbitrum',async()=>{const q=await api('/api/req/'+rid+'/bridge_quote');
+      if(q.code!==200)throw new Error((q.j&&q.j.message)||'拿不到 Across 报价');
+      if(q.j.to.toLowerCase()!==s.spoke.toLowerCase()||'0x'+Number(q.j.chainId).toString(16)!==s.hex)throw new Error('Across 给的交易不在白名单里，不签');
+      log('Across 报价：到账约 '+fx(BigInt(q.j.output6),6)+' USDC，预计 '+(q.j.fill_seconds||'几')+' 秒');
+      return tx('跨链存入 '+fx(amt,6)+' USDC → Arbitrum',q.j.to,q.j.data,0n,s.hex)}]}
+  if(a==='deposit'){const amt=toU(p.usdc,6);if(X.did.has('adep')||X.did.has('vdep'))return['done','已存入'];if(Number(p.usdc)>LIM.usdc)return['bad','超过演示上限'];if(d.usdc<amt)return['bad','钱包里 USDC 不够'];
+    if(p.protocol==='morpho'){const v=vaultOf();if(d.alUV<amt)return['apV','授权 '+p.usdc+' USDC 给金库 '+VAULTS[p.vault][1],()=>tx('授权 USDC 给 Morpho 金库',ARB.usdc,enc('0x095ea7b3',v,amt))];
+      return['vdep','把 '+p.usdc+' USDC 存进 Morpho 金库 '+VAULTS[p.vault][1],()=>tx('存入 Morpho 金库',v,enc('0x6e553f65',amt,X.me))]}
+    if(d.alUP<amt)return['apP','授权 '+p.usdc+' USDC 给 Aave',()=>tx('授权 USDC 给 Aave',ARB.usdc,enc('0x095ea7b3',ARB.pool,amt))];
+    return['adep','把 '+p.usdc+' USDC 存进 Aave',()=>tx('存入 Aave',ARB.pool,enc('0x617ba037',ARB.usdc,amt,X.me,0))]}
+  if(a==='withdraw_deposit'){if(p.protocol==='morpho'){const v=vaultOf();if(d.vSh===0n)return['done','金库里没有你的存款了'];
+      return['vred','从金库 '+VAULTS[p.vault][1]+' 取回全部（约 '+fx(d.vAs,6)+' USDC）',()=>tx('从 Morpho 金库取回',v,enc('0xba087652',d.vSh,X.me,X.me))]}
+    if(d.ausdc===0n)return['done','Aave 里没有你的 USDC 存款了'];return['awd','从 Aave 取回全部（约 '+fx(d.ausdc,6)+' USDC）',()=>tx('从 Aave 取回',ARB.pool,enc('0x69328dec',ARB.usdc,MAXU,X.me))]}
+  if(a==='borrow'){const amt=toU(p.eth,18),bor=toU(p.usdc,6),m=p.protocol==='morpho';if(Number(p.eth)>LIM.eth||Number(p.usdc)>LIM.usdc)return['bad','超过演示上限'];
+    if(X.did.has('bor')||X.did.has('mbor'))return['done','已借到 '+p.usdc+' USDC'];
+    if(m?d.mBS>0n:d.debt>0n)return['bad','这个地址在 '+(m?'Morpho':'Aave')+' 已经有借款，先还清'];
+    const col=m?d.mCol:d.aweth;
+    if(col<amt-1n){if(d.weth<amt){if(d.eth<amt-d.weth)return['bad','钱包里 ETH 不够'];return['wrap','把 '+fx(amt-d.weth,18)+' ETH 换成 WETH'+(d.weth>0n?'（钱包里已有 '+fx(d.weth,18)+'，凑够 '+p.eth+'）':''),()=>tx('ETH 换 WETH',ARB.weth,'0xd0e30db0',amt-d.weth)]}
+      if(m){if(d.alWM<amt)return['apWM','授权 '+p.eth+' WETH 给 Morpho',()=>tx('授权 WETH 给 Morpho',ARB.weth,enc('0x095ea7b3',ARB.morpho,amt))];
+        return['mcol','把 '+p.eth+' WETH 存进 Morpho 当抵押',()=>tx('存入 Morpho 当抵押',ARB.morpho,'0x238d6579'+MPW+pad(amt.toString(16))+pad(X.me)+pad('0x100')+pad('0x0'))]}
+      if(d.alWP<amt)return['apW','授权 '+p.eth+' WETH 给 Aave',()=>tx('授权 WETH 给 Aave',ARB.weth,enc('0x095ea7b3',ARB.pool,amt))];
+      return['sup','把 '+p.eth+' WETH 存进 Aave 当抵押',()=>tx('存入 Aave 当抵押',ARB.pool,enc('0x617ba037',ARB.weth,amt,X.me,0))]}
+    if(m)return['mbor','在 Morpho 借 '+p.usdc+' USDC',()=>tx('在 Morpho 借 USDC',ARB.morpho,'0x50d8cd4b'+MPW+pad(bor.toString(16))+pad('0x0')+pad(X.me)+pad(X.me))];
+    return['bor','借 '+p.usdc+' USDC（浮动利率）',()=>tx('借 USDC',ARB.pool,enc('0xa415bcad',ARB.usdc,bor,2,0,X.me))]}
+  if(a==='repay'&&P().protocol==='morpho'){if(d.mBS>0n){const need=d.mDebt+d.mDebt/1000n+10n;if(d.usdc<d.mDebt)return['bad','钱包里 USDC 不够还 '+fx(d.mDebt,6)];
+      if(d.alUM<need)return['apUM','授权 '+fx(need,6)+' USDC 给 Morpho',()=>tx('授权 USDC 给 Morpho（还款）',ARB.usdc,enc('0x095ea7b3',ARB.morpho,need))];
+      return['mrep','还清 '+fx(d.mDebt,6)+' USDC',()=>tx('还清 Morpho 借款',ARB.morpho,'0x20b76e81'+MPW+pad('0x0')+pad(d.mBS.toString(16))+pad(X.me)+pad('0x120')+pad('0x0'))]}
+    if(d.mCol>0n)return['mwd','取回全部抵押（'+fx(d.mCol,18)+' WETH）',()=>tx('从 Morpho 取回抵押',ARB.morpho,'0x8720316d'+MPW+pad(d.mCol.toString(16))+pad(X.me)+pad(X.me))];
+    return unwStep(d)||['done',d.weth>0n?'借款已还清，抵押已取回；WETH 留在钱包里':'没有借款，抵押也都取回了']}
+  if(a==='swap'){const u=toU(p.usdc,6);if(X.did.has('swap'))return['done','兑换完成'];if(Number(p.usdc)>LIM.usdc)return['bad','超过演示上限'];if(d.usdc<u)return['bad','钱包里 USDC 不够'];
+    if(d.alUR<u)return['apR','授权 '+p.usdc+' USDC 给 Uniswap',()=>tx('授权 USDC 给 Uniswap',ARB.usdc,enc('0x095ea7b3',ARB.router,u))];
+    return['swap','用 '+p.usdc+' USDC 买 ETH',async()=>{const q=word(await ecall(ARB.quoter,enc('0xc6a5026a',ARB.usdc,ARB.weth,u,500,0))),min=q*99n/100n;log('实时报价 '+fx(q,18,8)+' ETH，最少 '+fx(min,18,8));
+      return tx('Uniswap 兑换 '+p.usdc+' USDC → '+fx(q,18,6)+' ETH',ARB.router,enc('0x04e45aaf',ARB.usdc,ARB.weth,500,X.me,u,min,0))}]}
+  if(a==='repay'){if(d.debt>0n){const need=d.debt+d.debt/10000n+10n;if(d.usdc<d.debt)return['bad','钱包里 USDC 不够还 '+fx(d.debt,6)];
+      if(d.alUP<need)return['apP','授权 '+fx(need,6)+' USDC 给 Aave',()=>tx('授权 USDC 给 Aave（还款）',ARB.usdc,enc('0x095ea7b3',ARB.pool,need))];
+      return['rep','还清 '+fx(d.debt,6)+' USDC',()=>tx('还清借款',ARB.pool,enc('0x573ade81',ARB.usdc,MAXU,2,X.me))]}
+    if(d.aweth>0n)return['wd','取回全部抵押（'+fx(d.aweth,18)+' WETH）',()=>tx('取回抵押',ARB.pool,enc('0x69328dec',ARB.weth,MAXU,X.me))];
+    return unwStep(d)||['done',d.weth>0n?'借款已还清，抵押已取回；WETH 留在钱包里':'没有借款，抵押也都取回了']}
+  if(a==='revoke'){if(d.alUP>0n)return['rvP','撤销给 Aave 的 '+fx(d.alUP,6)+' USDC 授权',()=>tx('撤销 USDC 授权（Aave）',ARB.usdc,enc('0x095ea7b3',ARB.pool,0))];
+    if(d.alUR>0n)return['rvR','撤销给 Uniswap 的 '+fx(d.alUR,6)+' USDC 授权',()=>tx('撤销 USDC 授权（Uniswap）',ARB.usdc,enc('0x095ea7b3',ARB.router,0))];return['done','两笔授权都是 0']}
+  if(a==='fund_agent'){const tot=BigInt(p.total6),fee=BigInt(p.max_fee6),amt=BigInt(p.amount6);if(X.did.has('burn'))return['done','已送出：Circle 会在 Base 上自动到账（通常几十秒）'];
+    if(Number(p.usdc)>LIM.usdc)return['bad','超过演示上限'];if(d.usdc<tot)return['bad','要 '+fx(tot,6)+' USDC（含手续费），钱包里不够'];
+    if(d.alT<tot)return['apT','授权 '+fx(tot,6)+' USDC 给 Circle 跨链合约（含最多 '+fx(fee,6)+' 手续费）',()=>tx('授权 USDC 给 Circle',ARB.usdc,enc('0x095ea7b3',ARB.cctp,tot))];
+    // depositForBurnWithHook(总额, Base 域 6, 收款地址, USDC, 任何人可执行, 最多手续费, 快速到账 1000, 自动到账的 hook)
+    const hook='636374702d666f72776172640000000000000000000000000000000000000000';
+    return['burn','把 '+fx(amt,6)+' USDC 送到 Base 上的 '+p.agent.slice(0,6)+'…'+p.agent.slice(-4),()=>tx('跨链送出 '+fx(amt,6)+' USDC → Base',ARB.cctp,enc('0x779b432d',tot,6,p.agent,ARB.usdc,'0x0',fee,1000,256)+pad('0x20')+hook)]}
+  return['bad','不认识的请求']}
+async function tx(label,to,data,value,chainHex){const ch=chainHex||ARB.chain;if((await W3().request({method:'eth_chainId'}))!==ch)throw new Error('钱包不在要求的链上');
+  const p={from:X.me,to,data};if(value)p.value='0x'+value.toString(16);
+  const est=BigInt(await W3().request({method:'eth_estimateGas',params:[p]}));p.gas='0x'+(est*3n/2n).toString(16); // 借款估算常偏少，多留 50%
+  const chain=parseInt(ch,16);const h=await W3().request({method:'eth_sendTransaction',params:[p]});log(label+' 已发出：<a href="'+SCAN[chain]+h+'" target="_blank" rel="noopener">'+h.slice(0,18)+'…</a>');await api('/api/req/'+rid+'/tx',{label,hash:h,chain,status:'sent'});
+  let r=null;for(let i=0;i<90&&!r;i++){r=await W3().request({method:'eth_getTransactionReceipt',params:[h]});if(!r)await new Promise(z=>setTimeout(z,1500))}
+  const ok=!!r&&r.status==='0x1';await api('/api/req/'+rid+'/tx',{label,hash:h,chain,status:ok?'success':r?'failed':'pending'});log(label+(ok?' 成功，区块 '+parseInt(r.blockNumber,16):r?' 失败':' 还没确认'));return ok}
+async function go(){if(X.busy)return;if(X.req.confirm&&!X.confirmed){X.err='这笔超过了确认线，先勾选确认。';paint();return}X.err='';
+  const n=next();if(!n||typeof n[2]!=='function')return;X.busy=true;paint();
+  try{const ok=await n[2]();if(ok)X.did.add(n[0])}catch(e){log(esc(n[1])+' 没有发出：'+esc((e.message||e).toString().slice(0,120)))}finally{X.busy=false;await refresh()}}
+async function checkDone(){const n=next();if(n&&n[0]==='done'&&X.req.status!=='done'&&(X.did.size||['repay','revoke','withdraw_deposit'].includes(X.req.action))){await api('/api/req/'+rid+'/done',{note:n[1]});X.req.status='done';paint()}}
+function paint(){const r=X.req;if(!r)return;$('#title').textContent=r.summary;
+  $('#why').innerHTML=r.why?`<div class="why"><b>为什么选它：</b>${esc(r.why)}</div>`:'';let h='';
+  if(r.status==='expired')h+='<div class="note bad">这个链接已经过期或不能签。回到 Claude 对话里让它重新生成。</div>';
+  if(X.err)h+=`<div class="note bad">${esc(X.err)}</div>`;
+  const n=X.d?next():null,st=stepsFor(r),ci=n?st.findIndex(s=>s[0]===n[0]):-1,fin=(n&&n[0]==='done')||r.status==='done',finTxt=n&&n[0]==='done'?n[1]:'这件事已经做完';
+  h+=`<div class="card"><h2>要做的事 ${r.status==='done'||fin?'<span class="tag ok">完成</span>':r.status==='expired'?'<span class="tag bad">不能签</span>':'<span class="tag w">等你确认</span>'}</h2><ol class="st">${st.map((s,i)=>{const c=fin||(ci>=0&&i<ci)?'done':i===ci?'now':'todo';return`<li class="${c}"><i>${c==='done'?'✓':i+1}</i>${c==='now'?'<b>'+s[1]+'</b>':s[1]}</li>`}).join('')}</ol>`;
+  if(r.status!=='expired'){const wc=wantChain(),wn=wc===ARB.chain?'Arbitrum One':SRC[P().from_chain].name;
+    if(r.confirm&&!fin)h+=`<label class="cf"><input type="checkbox" ${X.confirmed?'checked':''} onchange="X.confirmed=this.checked;X.err='';paint()"> <span>这笔 $${esc(r.usd)} 超过了主人定的确认线 $${esc(r.confirm_above)}，我确认要做。</span></label>`;
+    if(!X.me&&r.status!=='done')h+=`<div class="act"><button onclick="connect()">连接钱包</button><small>${r.address?'这个请求是给 '+esc(r.address.slice(0,8))+'…'+esc(r.address.slice(-4))+' 的':'连接后读你的真实余额'}</small></div>`;
+    else if(!X.on&&!fin&&r.status!=='done')h+=`<div class="act"><button onclick="switchTo('${wc}')">切到 ${wn}</button><small>这一步要在 ${wn} 上签</small></div>`;
+    else if(fin)h+=`<div class="note ok">${esc(finTxt)}。回到 Claude 对话，跟它说「签完了」，它会去链上核对。</div>`+(X.chain&&X.chain!==ARB.chain?`<div class="act"><button class="sec" onclick="switchTo('${ARB.chain}')">把钱包切回 Arbitrum One</button></div>`:'');
+    else if(!X.d)h+='<div class="act"><small>读取链上数据…</small></div>';
+    else if(n[0]==='bad')h+=`<div class="note bad">${esc(n[1])}</div>`;
+    else h+=`<div class="act"><button ${X.busy||(r.confirm&&!X.confirmed)?'disabled':''} onclick="go()">${X.busy?'等钱包确认…':'在钱包里确认：'+esc(n[1])}</button><small>上链后自动进到下一步</small>${n[3]==='skip'?`<button class="sec" ${X.busy?'disabled':''} onclick="X.skipUnw=true;refresh()">不用，留着 WETH</button>`:''}</div>`}
+  h+='</div>';const d=X.d;
+  if(d&&d.src)h+=`<div class="card"><h2>你的钱包 <span class="tag ok">${SRC[P().from_chain].name}</span></h2><div class="kv"><span>地址</span><b>${esc(X.me)}</b></div><div class="kv"><span>USDC</span><b>${fx(d.usdc,6)}</b></div><div class="kv"><span>ETH（付手续费）</span><b>${fx(d.eth,18)}</b></div></div>`;
+  else if(d)h+=`<div class="card"><h2>你的钱包 <span class="tag ok">Arbitrum One</span></h2><div class="kv"><span>地址</span><b>${esc(X.me)}</b></div><div class="kv"><span>ETH / WETH</span><b>${fx(d.eth,18)} / ${fx(d.weth,18)}</b></div><div class="kv"><span>USDC</span><b>${fx(d.usdc,6)}</b></div><div class="kv"><span>Aave 存款 / 抵押 / 借款</span><b>${fx(d.ausdc,6)} USDC / ${fx(d.aweth,18)} WETH / ${fx(d.debt,6)} USDC</b></div><div class="kv"><span>Morpho 抵押 / 借款</span><b>${fx(d.mCol,18)} WETH / ${fx(d.mDebt,6)} USDC</b></div>${vaultOf()?`<div class="kv"><span>Morpho 金库 ${esc(VAULTS[P().vault][1])}</span><b>${fx(d.vAs,6)} USDC</b></div>`:''}<div class="kv"><span>USDC 授权 Aave / Uniswap</span><b>${fx(d.alUP,6)} / ${fx(d.alUR,6)}</b></div></div>`;
+  $('#main').innerHTML=h}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,1257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Bank for Agents · 给 Agent 的授信层 · 开发者平台 Demo v0.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#1d2a26;--ink2:#3c4a45;--muted:#6c766f;--line:#e5e8e3;--line2:#eef0ec;
+  --brand:#14453f;--brand2:#1f6b5e;--soft:#e2f0ea;--gold:#e8a825;--goldsoft:#fdf0cf;--sand:#f59e0b;--bad:#c7432f;--badsoft:#fbe7e2;--ok:#1f7a4d;
+  --mono:"DM Mono",ui-monospace,Menlo,monospace;--sans:"Noto Sans SC","PingFang SC",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+.mono{font-family:var(--mono)}
+/* 沙盒条 */
+.sbx{background:var(--sand);color:#3a2300;font-size:12.5px;text-align:center;padding:3px 10px;font-weight:600}
+.sbx.live{background:var(--ok);color:#fff}
+/* 骨架 */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 25px)}
+.side{background:#fbfcfa;border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:0;height:calc(100vh - 25px);overflow-y:auto}
+.acct{display:flex;align-items:center;gap:10px;padding:6px 8px 14px}
+.acct i{width:28px;height:28px;border-radius:8px;background:var(--brand);color:#ffe08a;display:grid;place-items:center;font:700 12px var(--mono);font-style:normal}
+.acct b{display:block;font-size:14px;line-height:1.2}.acct small{color:var(--muted);font-size:11.5px}
+.nav h6{margin:14px 10px 4px;font-size:11.5px;color:var(--muted);font-weight:600}
+.nav button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;border-radius:8px;padding:7px 10px;text-align:left;color:var(--ink2);font-size:14px}
+.nav button:hover{background:#eef1ec}
+.nav button.on{background:#e8efe9;color:var(--brand);font-weight:600}
+.nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav .cnt{margin-left:auto;font:500 11px var(--mono);background:var(--goldsoft);color:#7a5200;border-radius:9px;padding:0 6px}
+.main{min-width:0}
+.top{display:flex;align-items:center;gap:12px;padding:10px 28px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+.search{flex:1;max-width:460px;display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--muted);font-size:13px}
+.search svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8}
+.sp{flex:1}
+.mode{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.sw{width:34px;height:19px;border-radius:999px;background:var(--sand);position:relative;border:0;padding:0}
+.sw::after{content:"";position:absolute;top:2px;left:17px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.2s}
+.sw.live{background:#cfd5cf}.sw.live::after{left:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:24px 28px 60px}
+h1{font:900 24px/1.3 var(--sans);margin:0 0 4px}
+.lede{color:var(--muted);margin:0 0 20px}
+h2{font:700 16px var(--sans);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h2 .r{margin-left:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 16px}
+.g2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;align-items:start}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--ink)}
+.btn:hover{border-color:#c9cfc8}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}.btn.pri:hover{background:var(--brand2)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#3d2700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:3px 9px;font-size:12px}
+.lnk{border:0;background:none;color:var(--brand);font-weight:600;padding:0;font-size:13px}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:1px 7px;background:#eef1ec;color:var(--ink2);white-space:nowrap}
+.tag.g{background:var(--soft);color:var(--ok)}.tag.w{background:var(--goldsoft);color:#7a5200}.tag.b{background:var(--badsoft);color:var(--bad)}.tag.s{background:#fff1db;color:#9a5b00}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.num{font-family:var(--mono)}
+.big{font:500 28px/1.2 var(--mono);margin:2px 0}
+.lab{font-size:12.5px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:12px;background:#fff;margin:0 0 16px}
+.kpis div{padding:14px 18px}.kpis div+div{border-left:1px solid var(--line)}
+.kpis b{display:block;font:500 22px/1.3 var(--mono)}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line2)}
+.steps li:first-child{border-top:0}
+.steps i{width:26px;height:26px;border-radius:50%;border:1.5px solid #cfd5cf;display:grid;place-items:center;font:600 12px var(--mono);font-style:normal;color:var(--muted)}
+.steps li.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.now i{border-color:var(--brand);color:var(--brand)}
+.steps b{display:block;font-size:14px}.steps small{color:var(--muted);font-size:12.5px}
+.bar{height:8px;border-radius:4px;background:var(--line2);overflow:hidden}.bar i{display:block;height:100%;background:var(--brand2)}
+.keyrow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin:6px 0;font:12.5px var(--mono);background:#fbfcfa;overflow:hidden}
+.keyrow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpb{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid var(--line);background:#fff;border-radius:6px;color:var(--muted);cursor:pointer;margin-left:6px;vertical-align:middle;flex:none;padding:0}.cpb:hover{color:var(--brand);border-color:var(--brand)}.cpb.ok{color:var(--ok);border-color:var(--ok)}.cpw{position:relative}.cpw .cpb{position:absolute;top:8px;right:8px;margin:0}.cpw pre.code{padding-right:46px}
+.cpb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.code{background:#1b2421;color:#e6ece8;border-radius:10px;padding:12px 14px;font:12.5px/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.code .c{color:#8f9b95}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.tabs button{border:0;background:none;padding:8px 12px;font-size:13.5px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--brand);border-color:var(--brand);font-weight:600}
+.fld{display:block;margin:0 0 12px}.fld span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.fld input,.fld select{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff}
+.chk{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13.5px}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 8px;background:#fff;width:100%;text-align:left}
+.opt.on{border-color:var(--brand);background:#f3f8f5}
+.opt b{display:block}.opt small{color:var(--muted);font-size:12.5px}
+.route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.route div{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.route div.best{border-color:var(--brand);background:#f3f8f5}
+.route b{display:block}
+.tl{list-style:none;margin:8px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;padding:5px 0;font-size:13px}
+.tl li i{width:10px;height:10px;border-radius:50%;background:#cfd5cf;margin-top:6px}
+.tl li.ok i{background:var(--ok)}.tl li.on i{background:var(--gold)}
+.tl small{display:block;color:var(--muted);font:12px var(--mono)}
+.empty{color:var(--muted);text-align:center;padding:20px 0;font-size:13px}
+.note{background:#fbfcfa;border:1px dashed #d6dcd5;border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--ink2);margin:10px 0 0}
+.mask{position:fixed;inset:0;background:rgba(29,42,38,.35);display:none;align-items:flex-start;justify-content:center;padding:8vh 16px;z-index:50}
+.mask.on{display:flex}
+.modal{background:#fff;border-radius:14px;width:min(520px,100%);padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:84vh;overflow:auto}
+.modal h3{margin:0 0 12px;font-size:17px}
+.mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
+.toast.on{opacity:1}
+.doc h3{font-size:16px;margin:24px 0 6px}
+.doc ol{padding-left:20px}.doc li{margin:4px 0}
+.why{font-size:12.5px;color:var(--muted)}
+.proto{display:flex;gap:12px;align-items:flex-start}
+.proto i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font:700 13px var(--mono);font-style:normal;color:#fff;flex:none}
+@media(max-width:980px){.app{grid-template-columns:1fr}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.nav{display:flex;flex-wrap:wrap;gap:2px}.nav h6{display:none}.nav button{width:auto}.g2,.g3{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.kpis div:nth-child(3){border-left:0}.kpis div:nth-child(n+3){border-top:1px solid var(--line)}.wrap{padding:18px 16px 40px}.top{padding:10px 16px}.route{grid-template-columns:1fr}}
+@media(max-width:560px){.hm{display:none}.search{display:none}table{font-size:12px}td,th{padding:8px 6px}}
+
+/* ===== 照 Stripe 沙盒的骨架 ===== */
+.sbx{display:flex;align-items:center;gap:12px;background:#14303a;color:#e8eef0;font-size:13px;font-weight:500;text-align:left;padding:6px 16px;position:sticky;top:0;z-index:20}
+.sbx b{font-weight:700;display:flex;align-items:center;gap:6px}.sbx b i{width:16px;height:16px;border:1.5px solid #e8eef0;border-radius:4px;display:grid;place-items:center;font:700 10px var(--mono);font-style:normal}
+.sbx .mid{flex:1;text-align:center}
+.sbx button{border:0;background:var(--gold);color:#3d2700;border-radius:7px;padding:4px 12px;font-weight:700;font-size:12.5px}
+.sbx.live{background:var(--ok)}
+.app{min-height:calc(100vh - 34px - 38px)}
+.side{height:calc(100vh - 34px - 38px);top:34px;display:flex;flex-direction:column}
+.acct{border:0;background:none;width:100%;text-align:left;border-radius:8px;padding:8px}
+.acct:hover{background:#eef1ec}
+.acct .dd{margin-left:auto;color:var(--muted)}
+.nav h6{margin:18px 10px 4px}
+.top{top:34px}
+.icons{display:flex;gap:6px}.icons button{width:32px;height:32px;border-radius:50%;border:0;background:none;color:var(--ink2);display:grid;place-items:center}.icons button:hover{background:#eef1ec}
+.icons svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.icons .plus{background:var(--brand);color:#fff}.icons .plus:hover{background:var(--brand2)}
+.hdate{font:900 30px/1.2 var(--sans);margin:8px 0 14px}.hdate span{color:var(--muted);font-weight:400}
+.askai{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--muted);background:#fff;max-width:720px;margin:0 0 28px;box-shadow:0 1px 3px rgba(0,0,0,.04);width:100%;text-align:left;font-size:13.5px}
+.askai:hover{border-color:#c9cfc8}
+.ov{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start}
+.ovh{display:flex;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:18px}.ovh h2{margin:0;font-size:18px}
+.ovn{display:flex;gap:48px;flex-wrap:wrap}.ovn small{display:block;color:var(--muted);font-size:12.5px}.ovn b{font:500 22px var(--mono)}.ovn em{display:block;font-style:normal;color:var(--muted);font-size:12px}
+.chart{width:100%;height:150px;margin:14px 0 4px}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.ovb{display:grid;grid-template-columns:1fr 1fr;gap:20px;border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+.ovb small{display:block;color:var(--muted);font-size:12.5px}.ovb b{font:500 18px var(--mono)}
+.rc{background:#f7f8f6;border-radius:12px;padding:16px 18px;margin:0 0 16px}
+.rc h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center}
+.rc p{margin:0 0 6px;font-size:13.5px;color:var(--ink2)}
+.rc .lnk{display:block;margin:0 0 12px}
+.rc .kv{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.rc .kv code{font:12.5px var(--mono);background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.guide{position:fixed;right:24px;bottom:54px;width:320px;background:#fff;border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.16);border:1px solid var(--line);z-index:30;font-size:13px}
+.guide .gh{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}.guide .gh b{flex:1;font-size:14px}
+.guide .gh button{border:0;background:none;color:var(--muted);padding:2px 4px}
+.guide .gbar{height:4px;border-radius:2px;background:var(--line2);margin:4px 14px 8px;overflow:hidden}.guide .gbar i{display:block;height:100%;background:var(--brand)}
+.guide .gn{padding:0 14px 12px;color:var(--muted)}.guide .gn .lnk{font-size:13px}
+.guide ol{list-style:none;margin:0;padding:0 14px 12px;max-height:46vh;overflow:auto}
+.guide li{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line2);align-items:start}
+.guide li i{width:18px;height:18px;border-radius:50%;border:1.5px solid #cfd5cf;font:600 10px/15px var(--mono);font-style:normal;text-align:center;color:var(--muted)}
+.guide li.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.guide li b{display:block;font-size:13px}.guide li small{color:var(--muted)}
+.guide.min{width:auto}.guide.min ol,.guide.min .gn{display:none}
+.guide .gg{border-top:1px solid var(--line2);padding:0 14px}.guide .gg>button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:10px 0;font-weight:600;font-size:13px}
+.guide .gg>button em{font-style:normal;margin-left:auto;color:var(--muted);font-size:11px}.guide .gg.done>button span{text-decoration:line-through;color:var(--muted)}
+.guide .gg.cur{background:#f6f8f5;margin:0 6px;padding:0 8px;border-radius:8px;border-top-color:transparent}
+.guide .gs{list-style:none;margin:0 0 8px;padding:0}.guide .gs li{display:flex;gap:8px;align-items:center;border:0;padding:4px 0;font-size:12.5px;grid-template-columns:none}
+.guide .gs li i{width:14px;height:14px;border-radius:50%;border:1.5px solid #cfd5cf;flex:none;font-size:9px;line-height:11px;text-align:center;font-style:normal}
+.guide .gs li.done i{background:var(--brand);border-color:var(--brand);color:#fff}.guide .gs li.now b{color:var(--brand)}.guide .gs li.todo{color:var(--muted)}
+.guide .gact{padding:4px 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.guide .gact small{color:var(--muted);font-size:11.5px}
+.guide.min .gg{display:none}
+.guide li{border-top:1px solid var(--line2);padding:0;display:block}.guide li:first-child{border-top:0}
+.guide .gstep{all:unset;box-sizing:border-box;display:grid;grid-template-columns:20px minmax(0,1fr) 12px;gap:8px;align-items:start;width:100%;padding:8px 8px;margin:2px -8px;border-radius:8px;cursor:pointer;width:calc(100% + 16px)}
+.guide .gstep:hover,.guide .gsub:hover{background:#f1f5f2}.guide .gstep:focus-visible,.guide .gsub:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.guide .gstep em,.guide .gsub em{font-style:normal;color:var(--muted);font-size:16px;line-height:18px;align-self:center}
+.guide li.done .gstep b{text-decoration:line-through;color:var(--muted)}.guide li.cur .gstep{background:#f6f8f5}.guide li.cur .gstep b{color:var(--brand)}
+.guide .gs li{border:0}.guide .gsub{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:8px;align-items:center;width:100%;padding:4px 6px;margin:0 -6px;border-radius:6px;width:calc(100% + 12px)}.guide .gsub em{margin-left:auto}
+.guide .gs li.done .gsub i{background:var(--brand);border-color:var(--brand);color:#fff}.guide .gs li.todo .gsub{color:var(--muted)}
+@keyframes gpulse{0%{box-shadow:0 0 0 0 rgba(232,168,37,.75)}100%{box-shadow:0 0 0 14px rgba(232,168,37,0)}}
+.gpulse{animation:gpulse 1s ease-out 3;position:relative;z-index:1}
+.devbar{position:fixed;left:0;right:0;bottom:0;height:38px;background:#fbfcfa;border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 16px;z-index:25;font-size:13.5px}
+.devbar>button{border:0;background:none;display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600}
+.devbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.devbar .ib{display:flex;gap:4px;margin-left:auto}.devbar .ib button{border:0;background:none;color:var(--ink2);width:30px;height:30px;border-radius:6px;display:grid;place-items:center}.devbar .ib button:hover{background:#eef1ec}
+.devbar .ib b{font:500 10.5px var(--mono);background:var(--goldsoft);color:#7a5200;border-radius:8px;padding:0 5px;margin-left:-6px}
+.drawer{position:fixed;left:0;right:0;bottom:38px;height:42vh;background:#fff;border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.08);z-index:24;display:none;overflow:auto;padding:12px 20px}
+.drawer.on{display:block}
+.drawer h3{margin:0 0 8px;font-size:14px;display:flex;gap:10px;align-items:center}
+.main{padding-bottom:40px}
+@media(max-width:980px){.ov{grid-template-columns:1fr}.side{position:static;height:auto}.sbx .mid{font-size:12px}.guide{right:12px;left:12px;width:auto}}
+@media(max-width:560px){.sbx .mid{display:none}.ovn{gap:24px}}
+.g2.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}@media(max-width:980px){.g2.g21{grid-template-columns:1fr}}
+.dwrap{display:grid;grid-template-columns:200px minmax(0,1fr) 180px;gap:32px;align-items:start}
+.dnav{position:sticky;top:12px;max-height:calc(100vh - 120px);overflow:auto;font-size:13.5px}.dnav h6{margin:14px 0 4px;font-size:11.5px;color:var(--muted);font-weight:600}.dnav h6:first-child{margin-top:0}
+.dnav button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 8px;border-radius:6px;color:var(--ink2);cursor:pointer}.dnav button:hover{background:#eef1ec}.dnav button.on{background:var(--soft);color:var(--brand);font-weight:600}
+.dbody{max-width:760px;font-size:14.5px;line-height:1.75}.dbody h1{font-size:30px;margin:2px 0 4px}.dsub{font-size:18px;color:var(--ink2);margin:0 0 10px}
+.dcrumb{font-size:12.5px;color:var(--muted)}.dmeta{display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--muted);padding:8px 0 14px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.dbody h2{font-size:20px;margin:32px 0 8px;padding-top:6px;scroll-margin-top:16px}.dbody h3{font-size:16px;margin:22px 0 6px}
+.dbody ul,.dsteps{padding-left:22px}.dbody li{margin:4px 0}.dsteps li::marker{font-weight:700;color:var(--brand)}
+.dnote{border-left:3px solid var(--brand);background:#f4f8f5;border-radius:0 8px 8px 0;padding:10px 14px;margin:14px 0;font-size:13.5px}.dnote>b{display:block;margin:0 0 2px}.dnote ul{margin:4px 0;padding-left:18px}
+.dnote.warn{border-color:var(--gold);background:#fdf7e6}.dnote.ok{border-color:var(--ok)}
+.dtbl{overflow-x:auto;margin:10px 0}.dtbl table{font-size:13.5px}.dtbl th{white-space:nowrap}.dtbl td{vertical-align:top;line-height:1.6}
+code.dc{font:12.5px var(--mono);background:#eef1ec;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.lnk.dl{display:inline;padding:0;margin:0;font-size:inherit}
+.dpn{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding-top:16px;border-top:1px solid var(--line)}.dpn button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;text-align:left;cursor:pointer;min-width:180px}.dpn button.r{text-align:right;margin-left:auto}.dpn small{display:block;color:var(--muted);font-size:12px}.dpn button:hover{border-color:var(--brand)}
+.dtoc{position:sticky;top:12px;font-size:12.5px}.dtoc h6{margin:0 0 6px;font-size:11.5px;color:var(--muted)}.dtoc button{display:block;border:0;background:none;text-align:left;padding:3px 0;color:var(--ink2);cursor:pointer}.dtoc button:hover{color:var(--brand)}
+@media(max-width:1180px){.dwrap{grid-template-columns:190px minmax(0,1fr)}.dtoc{display:none}}
+@media(max-width:820px){.dwrap{grid-template-columns:1fr;gap:12px}.dnav{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:4px}.dnav h6{display:none}.dnav button{width:auto;border:1px solid var(--line)}.dbody h1{font-size:24px}.dsub{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="sbx" id="sbx"></div>
+<div class="app">
+  <aside class="side"><button class="acct" onclick="act('mode')" title="切换沙盒和正式环境"><i>AI</i><div><b id="acctMode">测试模式</b><small>你的团队 · AI Bank</small></div><span class="dd">▾</span></button><nav class="nav" id="nav" aria-label="主导航"></nav></aside>
+  <div class="main">
+    <header class="top"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>搜索借款单、事件、API Key…</div><span class="sp"></span><div class="icons"><button aria-label="帮助" onclick="go('docs')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.5M12 17h.01"/></svg></button><button aria-label="通知" onclick="S.ui.dtab='events';go('dev')"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg></button><button aria-label="设置" onclick="go('wallet')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button><button class="plus" aria-label="新建" onclick="act('quick')"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></header>
+    <main class="wrap" id="page"></main>
+  </div>
+</div>
+<div class="guide" id="guide"></div>
+<div class="drawer" id="drawer"></div>
+<div class="devbar"><button onclick="act('drawer')"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 14h3"/></svg>开发人员</button><div class="ib"><button aria-label="请求日志" title="请求日志" onclick="act('drawer','logs')"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button><button aria-label="事件" title="事件" onclick="act('drawer','events')"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button><b id="evCount">0</b><button aria-label="Webhook" title="Webhook" onclick="S.ui.dtab='hooks';go('dev')"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><circle cx="12" cy="6" r="3"/><path d="M10.5 8.6L7.5 15.4M13.5 8.6l3 6.8M9 18h6"/></svg></button></div></div>
+<div class="mask" id="mask" onclick="if(event.target===this)closeM()"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+/* ================= 数据（全部是模拟的） ================= */
+const ASSETS=[
+ // 资产, 链, 底层协议, 最高借款比例, 清算线, 演示价
+ ['ETH','Base','Aave V3 / Morpho',.80,.83,3000],['cbBTC','Base','Aave V3 / Morpho',.73,.78,98000],['wstETH','Base','Aave V3',.75,.79,3500],
+ ['USDC','Base','Aave V3 / Morpho',.75,.78,1],['WETH','Ethereum','Aave V3 / Morpho',.80,.83,3000],['WBTC','Ethereum','Aave V3',.73,.78,98000]];
+const UNSUP=[['PEPE','底层没有借贷市场'],['你自己发的币','底层没有借贷市场，也没有可靠价格']];
+const PROTOS=[
+ ['Aave V3','#6c4ad6','借贷','借 USDT、USDC；存抵押、还款、清算','官方 MCP（mcp.aave.com）生成交易，钱包签名'],
+ ['Morpho','#2470ff','借贷','借 USDC；按市场挑利率','官方 MCP（mcp.morpho.org）生成交易，带健康度检查'],
+ ['GMGN','#16a34a','交易','链上买卖、限价、止盈止损','GMGN Agent Skills；Key 留在 AI Bank 的密钥库'],
+ ['OKX DEX','#111827','交易','聚合多家 DEX 找最好价格','OKX OnchainOS 交易接口']];
+const EVT={'wallet.created':'钱包已创建','policy.updated':'规则已更新','collateral.deposited':'抵押已存入','credit_key.created':'AI Token Key 已创建','credit.drawn':'AI Token 额度已借出','credit.requires_approval':'借款等主人确认','loan.funded':'借款已到账','trade.filled':'交易已成交','loan.repaid':'借款已还'};
+let S;
+function fresh(){return{mode:'test',uid:100,wallet:null,policy:{per:500,day:2000,ask:200,allow:{aave:true,morpho:true,gmgn:true,okx:true},days:30},
+  coll:{},cash:{USDT:0,USDC:0},loans:[],ckeys:[],events:[],logs:[],agent:null,hooks:[],hist:[0],ui:{guideMin:true,page:'home',btab:'token',dtab:'keys',ctab:'term',walletPick:'smart'},
+  keys:{pk:'pk_test_51'+rh(22),sk:'sk_test_51'+rh(40),show:false}}}
+function rh(n){let s='';const c='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';for(let i=0;i<n;i++)s+=c[(Math.random()*c.length)|0];return s}
+const $=s=>document.querySelector(s);
+const money=v=>'$'+Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const px=a=>(ASSETS.find(x=>x[0]===a)||[0,0,0,0,0,1])[5];
+const ltvOf=a=>(ASSETS.find(x=>x[0]===a)||[0,0,0,0])[3];
+const collVal=()=>Object.entries(S.coll).reduce((s,[a,q])=>s+q*px(a),0);
+const borrowCap=()=>Object.entries(S.coll).reduce((s,[a,q])=>s+q*px(a)*ltvOf(a),0)*.8; // 只借到底层上限的 80%，留安全垫
+const debt=()=>S.loans.filter(l=>l.st==='funded').reduce((s,l)=>s+l.amt,0);
+const avail=()=>Math.max(0,borrowCap()-debt());
+const tokenUsed=()=>S.ckeys.reduce((s,k)=>s+k.used,0);
+function ev(type,data){S.events.unshift({id:'evt_'+rh(12),type,data,t:Date.now()})}
+function logReq(method,path,status,body,resp){S.logs.unshift({id:'req_'+rh(12),method,path,status,body,resp,t:Date.now()})}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)}
+const IC={home:'M3 11l9-7 9 7v9h-7v-6h-4v6H3z',wallet:'M3 7h18v12H3zM16 13h2M3 7l3-3h12',coll:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z',borrow:'M12 3v18M7 8h7a3 3 0 0 1 0 6H8',trade:'M7 7h13l-3-3M17 17H4l3 3',proto:'M4 6h16M4 12h16M4 18h10',dev:'M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14',agent:'M5 7h14v11H5zM12 3v4M9 12h.01M15 12h.01',doc:'M6 3h9l4 4v14H6zM14 3v5h5'};
+const ic=n=>`<svg viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`;
+const NAV=[['',[['home','首页','home'],['wallet','Agent 钱包','wallet'],['borrow','授信和借款','borrow'],['trade','交易','trade']]],['快捷方式',[['docs','开发文档','doc'],['connect','接入 Agent','agent']]],['产品',[['coll','抵押','coll'],['protocols','底层协议','proto'],['dev','开发人员','dev']]]];
+/* ================= 渲染 ================= */
+function render(){
+  const p=S.ui.page;
+  const live=S.mode==='live';$('#sbx').className='sbx'+(live?' live':'');
+  $('#sbx').innerHTML=live?`<b>正式</b><span class="mid">你在正式环境：Arbitrum 主网，真实资产。钱包、借款、交易三页接的是真实链路，每笔都要你在钱包里确认。</span><button onclick="act('mode')">回到沙盒</button>`:`<b>沙盒 <i>i</i></b><span class="mid">你在沙盒中测试：钱包、抵押、授信、交易都是模拟的，不动真钱。</span><button onclick="act('mode')">上线你的业务</button>`;
+  $('#acctMode').textContent=live?'正式环境':'测试模式';
+  const pend=S.loans.filter(l=>l.st==='wait').length;
+  $('#nav').innerHTML=NAV.map(g=>`<h6>${g[0]}</h6>`+g[1].map(n=>`<button class="${p===n[0]?'on':''}" ${p===n[0]?'aria-current="page"':''} onclick="go('${n[0]}')">${ic(n[2])}<span>${n[1]}</span>${n[0]==='borrow'&&pend?`<span class="cnt">${pend}</span>`:''}</button>`).join('')).join('');
+  $('#page').innerHTML=(PAGES[p]||PAGES.home)();
+  guidePaint();$('#evCount').textContent=S.events.length;if($('#drawer').classList.contains('on'))drawerPaint();
+}
+function go(p){S.ui.page=p;render();window.scrollTo&&window.scrollTo(0,0)}
+function act(n,a){A[n](a)}
+const A={};
+function steps(){
+  const w=!!S.wallet,po=w&&S.wallet.policySet,c=collVal()>0,k=S.ckeys.length>0||S.loans.length>0,ag=!!S.agent,run=S.loans.some(l=>l.st==='funded')||tokenUsed()>0;
+  return[[w,'建一个 Agent 钱包','签名、抵押、还款都要用到。沙盒里会送测试币。',"go('wallet')",'去建钱包'],
+   [po,'给钱包定规则','单笔和每天上限、能调哪些协议、超过多少要你确认。',"go('wallet')",'去设置'],
+   [c,'存入抵押','从支持列表里选资产，存进去就知道能借多少。',"go('coll')",'去存入'],
+   [k,'选一个场景','借 AI Token（先签到期划扣授权，再拿一把带额度的 Key），或借 USDT 去链上交易。',"go('borrow')",'去借款'],
+   [ag,'接入你的 Agent','终端里装命令行，或在 Claude、ChatGPT 里加连接器。',"go('connect')",'去接入'],
+   [run,'在沙盒跑通一次','让 Agent 借一笔、用一笔，到「开发人员」里看事件和日志。',"go('connect')",'去试']];
+}
+const PAGES={};
+PAGES.home=()=>{
+  const d=new Date(2026,10,29),wd='日一二三四五六'[d.getDay()],cap=borrowCap(),used=debt(),pct=cap?used/cap:0;
+  const pts=S.hist.concat([used]);const mx=Math.max(cap,...pts,1);const W=600,H=150;
+  const path=pts.map((v,i)=>`${i?'L':'M'}${(i/(Math.max(1,pts.length-1))*W).toFixed(1)},${(H-6-v/mx*(H-16)).toFixed(1)}`).join('');
+  return`<div class="hdate">星期${wd}，<span>11月29日</span></div>
+  <button class="askai" onclick="act('askai')">⠿　我的 Agent 最近借了多少、哪笔要我确认？</button>
+  <div class="ov"><div><div class="ovh"><h2>授信概览</h2><span class="sp"></span><button class="btn sm" onclick="go('borrow')">借款</button></div>
+   <div class="ovn"><div><small>授信额度</small><b>${money(cap)}</b><em>按抵押算，留 20% 安全垫</em></div><div><small>借款中</small><b>${money(used)}</b><em>占额度 ${(pct*100).toFixed(1)}%</em></div><div><small>AI Token 已用</small><b>${money(tokenUsed())}</b><em>${S.ckeys.length} 把 Key</em></div></div>
+   <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="借款中随时间变化"><line x1="0" x2="${W}" y1="${H-6-cap/mx*(H-16)}" y2="${H-6-cap/mx*(H-16)}" stroke="#cfd5cf" stroke-dasharray="4 4"/><path d="${path}" fill="none" stroke="#1f6b5e" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+   <div class="axis"><span>开始</span><span>虚线是授信额度</span><span>现在</span></div>
+   <div class="ovb"><div><small>抵押总值</small><b>${money(collVal())}</b> <button class="lnk" onclick="go('coll')">查看</button></div><div><small>钱包里的 USDT</small><b>${money(S.cash.USDT)}</b> <button class="lnk" onclick="go('wallet')">查看</button></div></div></div>
+  <div><div class="rc"><h3>AI Bank 是什么</h3><p>给 Agent 的授信层：Agent 钱不够时，在你定的规则内自动借到、用掉、还上。</p><p>借币走 Aave、Morpho，交易走 GMGN、OKX DEX；你只接我们一个，额度、规则、确认、还款都在这里管。</p><button class="lnk" onclick="go('docs')">看快速开始</button>
+   <p>Agent 额度用完时自动续上，任务不中断。</p><button class="lnk" onclick="S.ui.btab='token';go('borrow')">创建 AI Token Key</button></div>
+   <div class="rc"><h3>API 密钥 <span class="sp"></span><button class="lnk" style="display:inline;margin:0" onclick="docGo('keys')">查看文档</button></h3><p>用密钥和可公开密钥设置集成。</p>
+    <div class="kv"><span>私钥</span><span style="display:flex;align-items:center"><code>${S.keys.show?S.keys.sk.slice(0,22)+'…':'sk_test_...'+S.keys.sk.slice(-4)}</code>${cpb(S.keys.sk,'密钥')}</span></div>
+    <div class="kv"><span>公钥</span><span style="display:flex;align-items:center"><code>pk_test_...${S.keys.pk.slice(-4)}</code>${cpb(S.keys.pk,'可公开的 Key')}</span></div>
+    <button class="lnk" style="margin:10px 0 0" onclick="S.ui.dtab='keys';go('dev')">前往 API 密钥</button></div></div></div>`;
+};
+PAGES.wallet=()=>{
+  if(!S.wallet){const pk=S.ui.walletPick;
+    return`<h1>Agent 钱包</h1><p class="lede">Agent 借钱、交易都要签名，所以先要一个钱包。私钥不交给 Agent：Agent 只拿到一把有期限、有额度的会话密钥，超过规则的操作要你确认。</p>
+    <section class="card"><h2>选一种钱包</h2>
+    ${[['smart','AI Bank 智能合约钱包（推荐）','部署在 Base 上的合约钱包，自带规则模块：会话密钥、限额、协议白名单。沙盒里一键创建。'],['okx','接 OKX Agentic Wallet','已经在用 OKX 的，可以直接接，签名在 OKX 的安全环境里完成。'],['cdp','接 Coinbase CDP 钱包','用 Coinbase AgentKit 的开发者可选。'],['mm','接 MetaMask Agent Wallet','已经在用 MetaMask 的可选。']].map(o=>`<button class="opt ${pk===o[0]?'on':''}" onclick="S.ui.walletPick='${o[0]}';render()"><div><b>${o[1]}</b><small>${o[2]}</small></div></button>`).join('')}
+    <div class="mfoot" style="justify-content:flex-start"><button class="btn pri" onclick="act('mkWallet')">创建钱包</button><span class="why" style="align-self:center">沙盒：Base Sepolia 测试网，会自动领测试币</span></div></section>`}
+  const w=S.wallet,p=S.policy;
+  return`<h1>Agent 钱包</h1><p class="lede">${w.kind}，${w.net}。Agent 用会话密钥签名，规则以外的操作会被钱包拒绝或推给你确认。</p>
+  <div class="g2"><section class="card"><h2>钱包 <span class="tag g">已创建</span></h2><div class="keyrow"><span>${w.addr}</span>${cpb(w.addr,'钱包地址')}</div>
+   <table><tr><th>资产</th><th class="r">钱包里</th><th class="r">已抵押</th></tr>${Object.keys(w.bal).map(a=>`<tr><td><b>${a}</b></td><td class="r num">${w.bal[a]}</td><td class="r num">${S.coll[a]||0}</td></tr>`).join('')}<tr><td><b>USDT</b></td><td class="r num">${S.cash.USDT.toFixed(2)}</td><td class="r num">—</td></tr></table>
+   <div class="mfoot" style="justify-content:flex-start"><button class="btn" onclick="act('faucet')">再领一些测试币</button></div></section>
+  <section class="card"><h2>规则 ${w.policySet?'<span class="tag g">已生效</span>':'<span class="tag w">还没设</span>'}</h2>
+   <label class="fld"><span>单笔最多（美元）</span><input id="pPer" inputmode="decimal" value="${p.per}"></label>
+   <label class="fld"><span>每天最多（美元）</span><input id="pDay" inputmode="decimal" value="${p.day}"></label>
+   <label class="fld"><span>超过多少要你确认（美元）</span><input id="pAsk" inputmode="decimal" value="${p.ask}"></label>
+   <div class="lab">Agent 能调用的协议</div>${[['aave','Aave V3'],['morpho','Morpho'],['uniswap','Uniswap'],['gmgn','GMGN'],['okx','OKX DEX']].map(x=>`<label class="chk"><input type="checkbox" id="pa_${x[0]}" ${p.allow[x[0]]?'checked':''}> ${x[1]}</label>`).join('')}
+   <label class="fld" style="margin-top:8px"><span>会话密钥有效期</span><select id="pDays">${[7,30,90].map(d=>`<option ${p.days===d?'selected':''} value="${d}">${d} 天</option>`).join('')}</select></label>
+   <button class="btn pri" onclick="act('savePolicy')">${w.policySet?'更新规则':'保存规则'}</button><p class="why">规则写进钱包合约的规则模块，Agent 改不了。</p></section></div>`;
+};
+PAGES.coll=()=>{
+  return`<h1>抵押</h1><p class="lede">从支持列表里选资产存入。能借多少按底层协议的规则算，我们再留 20% 的安全垫，减少被清算的可能。</p>
+  <div class="kpis"><div><span class="lab">抵押总值</span><b>${money(collVal())}</b></div><div><span class="lab">能借上限</span><b>${money(borrowCap())}</b></div><div><span class="lab">借款中</span><b>${money(debt())}</b></div><div><span class="lab">借款占抵押</span><b>${collVal()?(debt()/collVal()*100).toFixed(1)+'%':'—'}</b></div></div>
+  <section class="card"><h2>支持的资产</h2><table><tr><th>资产</th><th>链</th><th class="hm">底层协议</th><th class="r">最高借款比例</th><th class="r hm">清算线</th><th class="r">你存了</th><th></th></tr>
+  ${ASSETS.map(a=>`<tr><td><b>${a[0]}</b></td><td>${a[1]}</td><td class="lab hm">${a[2]}</td><td class="r num">${Math.round(a[3]*100)}%</td><td class="r num hm">${Math.round(a[4]*100)}%</td><td class="r num">${S.coll[a[0]]||0}</td><td class="r"><button class="btn sm" onclick="act('depOpen','${a[0]}')" ${S.wallet?'':'disabled'}>存入</button></td></tr>`).join('')}</table>
+  <p class="note">不在列表里的币不能抵押，比如 ${UNSUP.map(u=>`${u[0]}（${u[1]}）`).join('、')}。「任何币都能抵押」做不到：底层协议没有它的借贷市场，就借不出钱，也没法在它跌价时卖掉还债。${S.wallet?'':'<br><b>先建一个 Agent 钱包，才能存入。</b>'}</p></section>`;
+};
+PAGES.borrow=()=>{
+  const t=S.ui.btab;
+  let h=`<h1>授信和借款</h1><p class="lede">一份抵押换一条授信额度，两个场景共用：借 AI Token 跑任务，借 USDT 去链上交易。超过门槛的借款停下来等你确认。</p><div class="tabs"><button class="${t==='token'?'on':''}" onclick="S.ui.btab='token';render()">借 AI Token</button><button class="${t==='usdt'?'on':''}" onclick="S.ui.btab='usdt';render()">借 USDT 去交易</button><button class="${t==='list'?'on':''}" onclick="S.ui.btab='list';render()">借款单 ${S.loans.length?`<span class="tag">${S.loans.length}</span>`:''}</button></div>`;
+  if(t==='token')h+=`<div class="g2"><section class="card"><h2>AI Token Key</h2><p class="why" style="margin-top:0">一把带额度的 API Key：Agent 用它调用模型，额度用完时按你的规则从抵押额度里自动借，任务不中断。这部分由 AI Bank 自己出钱，不走 Aave、Morpho（它们借出的是币，不是模型额度）。</p>
+    ${S.ckeys.length?`<table><tr><th>Key</th><th class="r">额度</th><th class="r">已用</th><th></th></tr>${S.ckeys.map(k=>`<tr><td class="mono">${k.id.slice(0,14)}…${cpb(k.id,'AI Token Key')}</td><td class="r num">${money(k.limit)}</td><td class="r num">${money(k.used)}</td><td class="r"><button class="btn sm" onclick="act('callModel','${k.id}')">模拟 Agent 调用 $25</button> <button class="btn sm" onclick="act('topup','${k.id}')">续费 $50</button></td></tr><tr><td colspan="4"><div class="bar"><i style="width:${Math.min(100,k.used/k.limit*100)}%"></i></div></td></tr>`).join('')}</table>`:'<div class="empty">还没有 AI Token Key。</div>'}
+    <p class="why">${S.auth?`划扣授权：最多 ${money(S.auth.cap)}，借款到期没还从抵押里扣。 <button class="lnk" onclick="act('authOpen')">改</button>`:'创建 Key 前要先签划扣授权：借款到期没还，从抵押里扣。'}${paused()?' <b style="color:var(--bad)">有欠款没扣完，自动借已暂停。</b>':''}</p><div class="mfoot" style="justify-content:flex-start"><button class="btn pri" onclick="act('mkCKey')" ${collVal()>0?'':'disabled'}>创建 AI Token Key</button>${collVal()>0?'':'<span class="why" style="align-self:center">先存入抵押</span>'}</div></section>
+    <section class="card"><h2>用起来是这样</h2><pre class="code"><span class="c"># Agent 用这把 Key 调用模型，和平时调用一样</span>
+curl https://api.aibank.example/v1/chat/completions \\
+  -H "Authorization: Bearer ${S.ckeys[0]?S.ckeys[0].id.slice(0,14)+'…':'ak_test_…'}" \\
+  -d model=claude -d messages=...
+
+<span class="c"># 额度不够时，AI Bank 按规则自动借一笔，返回里带上</span>
+<span class="c"># x-aibank-credit-drawn: 25.00</span></pre><p class="why">还没核实：模型厂商是否允许把额度充进用户自己的账户。Demo 里先假设能做。</p></section></div>`;
+  if(t==='usdt'){const best=S.ui.route||'aave';
+    h+=`<div class="g2"><section class="card"><h2>借 USDT</h2><label class="fld"><span>借多少（最多 ${money(avail())}）</span><input id="bAmt" inputmode="decimal" value="${Math.min(500,Math.floor(avail()))}"></label>
+    <div class="lab">从哪借（自动挑利率低的）</div><div class="route"><div class="${best==='aave'?'best':''}"><b>Aave V3 ${best==='aave'?'<span class="tag g">利率最低</span>':''}</b><span class="num">年化 5.8%</span><br><span class="lab">mcp.aave.com 生成交易</span></div><div class="${best==='morpho'?'best':''}"><b>Morpho ${best==='morpho'?'<span class="tag g">利率最低</span>':''}</b><span class="num">年化 6.1%</span><br><span class="lab">mcp.morpho.org 生成交易</span></div></div>
+    <button class="btn pri" onclick="act('borrowUsdt')" ${avail()>0&&S.wallet&&S.wallet.policySet?'':'disabled'}>借 USDT</button>${!S.wallet||!S.wallet.policySet?'<p class="why">先建钱包并保存规则。</p>':''}
+    <p class="note">超过你在钱包里定的「超过多少要确认」（${money(S.policy.ask)}），这笔会停下来等你确认。</p></section>
+    <section class="card"><h2>一笔借款怎么走</h2><ol class="tl">${[['在 Aave 存抵押','钱包把抵押存进 Aave（已存的跳过）'],['生成借款交易','调用 Aave MCP 的 prepare 工具，拿到未签名交易'],['按规则检查','金额、协议白名单、每天上限；超过门槛等你确认'],['会话密钥签名','钱包用会话密钥签名并上链'],['USDT 到钱包','借款单变成「已到账」，发 loan.funded 事件']].map((x,i)=>`<li><i></i><div><b>${x[0]}</b><small>${x[1]}</small></div></li>`).join('')}</ol></section></div>`}
+  if(t==='list')h+=`<section class="card"><div style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><span class="why" style="flex:1;margin:0">AI Token 借款 ${TK.term} 天到期，再给 ${TK.grace} 天宽限；没还就从抵押里划扣。今天是演示第 ${S.day} 天。</span><button class="btn sm" onclick="act('ff')">快进 ${TK.term+TK.grace} 天</button></div>${S.loans.length?`<table><tr><th>借款单</th><th>场景</th><th>底层</th><th class="r">金额</th><th class="hm">到期 / 应还</th><th>状态</th><th></th></tr>${S.loans.map(l=>`<tr><td class="mono">${l.id}</td><td>${l.kind==='token'?'AI Token':'USDT'}</td><td>${l.via}</td><td class="r num">${money(l.amt)}</td><td class="hm lab">${l.kind==='token'&&l.st==='funded'?`第 ${l.due} 天 · ${money(owe(l))}`:l.st==='charged'?'抵押扣了 '+money(l.paid):l.st==='repaid'&&l.paid?'已还 '+money(l.paid):'—'}</td><td>${l.overdue?'<span class="tag b">欠款</span>':l.st==='charged'?'<span class="tag">已划扣</span>':l.st==='funded'?'<span class="tag g">已到账</span>':l.st==='wait'?'<span class="tag w">等你确认</span>':l.st==='repaid'?'<span class="tag">已还</span>':'<span class="tag b">已拒绝</span>'}</td><td class="r">${l.st==='wait'?`<button class="btn sm pri" onclick="act('approve','${l.id}')">确认</button> <button class="btn sm" onclick="act('reject','${l.id}')">拒绝</button>`:l.st==='funded'&&l.kind==='token'?`<button class="btn sm" onclick="act('repayT','${l.id}')">用 USDC 还</button>`:l.st==='funded'&&l.kind==='usdt'?`<button class="btn sm" onclick="act('repay','${l.id}')">还款</button>`:''}</td></tr>`).join('')}</table>`:'<div class="empty">还没有借款。</div>'}</section>`;
+  return h;
+};
+PAGES.trade=()=>{
+  const pos=S.wallet?S.wallet.bal.ETH:0;
+  return`<h1>交易</h1><p class="lede">用借来的 USDT 在链上买卖。我们比较 GMGN 和 OKX DEX 的报价，挑好的那家成交。</p>
+  <div class="g2"><section class="card"><h2>买入</h2><label class="fld"><span>花多少 USDT（钱包里有 ${S.cash.USDT.toFixed(2)}）</span><input id="tAmt" inputmode="decimal" value="${Math.min(300,Math.floor(S.cash.USDT))}"></label>
+   <label class="fld"><span>买什么</span><select id="tAsset"><option>ETH</option><option>cbBTC</option></select></label>
+   <div class="route"><div class="best"><b>OKX DEX <span class="tag g">报价更好</span></b><span class="num">滑点 0.12%</span></div><div><b>GMGN</b><span class="num">滑点 0.18%</span></div></div>
+   <button class="btn pri" onclick="act('trade')" ${S.cash.USDT>0?'':'disabled'}>买入</button>${S.cash.USDT>0?'':'<p class="why">钱包里还没有 USDT，先去「借款」借一些。</p>'}</section>
+  <section class="card"><h2>成交记录</h2>${S.events.filter(e=>e.type==='trade.filled').length?`<table>${S.events.filter(e=>e.type==='trade.filled').map(e=>`<tr><td>${e.data.text}</td><td class="r lab">${e.data.via}</td></tr>`).join('')}</table>`:'<div class="empty">还没有成交。</div>'}<p class="why">钱包里 ETH：<span class="num">${pos}</span></p></section></div>`;
+};
+PAGES.protocols=()=>`<h1>底层协议</h1><p class="lede">AI Bank 是给 Agent 的授信层，底层协议是我们用来执行的通道：借币走借贷协议，买卖走交易平台，哪家便宜用哪家。你可以在钱包规则里关掉不想用的。</p>
+  <div class="g2" style="grid-template-columns:1fr 1fr">${PROTOS.map(p=>`<section class="card"><div class="proto"><i style="background:${p[1]}">${p[0].slice(0,2)}</i><div><h2 style="margin:0">${p[0]} <span class="tag">${p[2]}</span> <span class="tag g">已接入</span></h2><p style="margin:4px 0">${p[3]}</p><p class="why" style="margin:0">${p[4]}</p></div></div></section>`).join('')}</div>
+  <p class="note">这些协议自己也有给 Agent 用的工具（Aave、Morpho 有官方 MCP，GMGN 有 Agent Skills），但都只生成交易、不签名，也不给 Agent 额度。AI Bank 补的是授信：额度、钱包规则、授信和统一入口。</p>`;
+PAGES.connect=()=>{
+  const t=S.ui.ctab,k=S.keys.sk.slice(0,12)+'…';
+  return`<h1>接入 Agent</h1><p class="lede">两种接法，接上以后 Agent 都能查额度、借款、交易、还款。</p>
+  <div class="tabs"><button class="${t==='term'?'on':''}" onclick="S.ui.ctab='term';render()">终端（Claude Code、Codex、Cursor）</button><button class="${t==='chat'?'on':''}" onclick="S.ui.ctab='chat';render()">对话框（Claude、ChatGPT）</button></div>
+  <div class="g2"><section class="card">${t==='term'?`<h2>在电脑的终端里安装</h2><p class="why" style="margin-top:0">一条命令，同时装进 Claude 桌面版、Claude Code 和终端。</p>${dCP(INSTALL_CMD,'安装命令')}<pre class="code"><span class="c"># 新开一个终端窗口，检查</span>
+aibank doctor
+
+<span class="c"># 沙盒：模拟数据，不动真钱</span>
+aibank sandbox deposit ETH 0.5
+aibank sandbox run "迁到 TypeScript" 40 0.5
+
+<span class="c"># 真实资产（Arbitrum One）：每一笔输入 y 才发</span>
+aibank rates
+aibank wallet create 0x你的主钱包地址
+aibank deposit 2</pre><p class="why">全部命令见 <button class="lnk" onclick="docGo('cli')">终端命令</button>。</p>`:`<h2>在对话框里用</h2><ol class="tl"><li class="ok"><i></i><div><b>在终端运行安装命令</b><small>会把两个连接器写进 Claude 桌面版和 Claude Code</small></div></li><li class="ok"><i></i><div><b>完全退出 Claude 再打开</b><small>工具菜单里出现 aibank、aibank-live</small></div></li><li><i></i><div><b>在对话里说「用 AI Bank 沙盒看看我的账户」</b><small>远程地址（在设置里填一个网址就能用）还没做</small></div></li></ol>`}
+  <div class="mfoot" style="justify-content:flex-start"><button class="btn pri" onclick="act('connect')" ${S.wallet&&S.wallet.policySet?'':'disabled'}>${S.agent?'已接入，再跑一次测试':'接入并跑一次测试'}</button>${S.wallet&&S.wallet.policySet?'':'<span class="why" style="align-self:center">先建钱包并保存规则</span>'}</div></section>
+  <section class="card"><h2>Agent 能用的功能</h2><table>${[['aibank_live_rates','比较 Aave、Morpho 实时利率'],['aibank_live_prepare','存款、借款、兑换、还款、跨链：选协议、审查、查规则'],['aibank_live_execute','你确认后，用 Agent 小钱包执行'],['aibank_live_status','余额和仓位'],['aibank_status','沙盒：抵押、额度、欠款'],['aibank_draw','沙盒：借一笔模型额度'],['aibank_run_task','沙盒：模拟跑任务，额度用完自动续上']].map(x=>`<tr><td class="mono">${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</table><p class="why">17 个工具的完整说明见 <button class="lnk" onclick="docGo('tools')">工具列表</button>。</p>${S.agent?`<p class="note">${S.agent}</p>`:''}</section></div>`;
+};
+PAGES.dev=()=>{
+  const t=S.ui.dtab;let h=`<h1>开发者</h1><p class="lede">API Key、Webhook、事件和请求日志。</p><div class="tabs">${[['keys','API Key'],['hooks','Webhook'],['events','事件'],['logs','API 请求'],['mcp','MCP 工具调用']].map(x=>`<button class="${t===x[0]?'on':''}" onclick="S.ui.dtab='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`;
+  if(t==='keys')h+=`<section class="card"><table><tr><th>名称</th><th>Key</th><th>类型</th></tr><tr><td>可公开的 Key</td><td class="mono">${S.keys.pk.slice(0,20)}…${cpb(S.keys.pk,'可公开的 Key')}</td><td><span class="tag">前端</span></td></tr><tr><td>密钥</td><td class="mono">${S.keys.sk.slice(0,12)}••••${S.keys.sk.slice(-4)}${cpb(S.keys.sk,'密钥')}</td><td><span class="tag w">服务端</span></td></tr>${S.ckeys.map(k=>`<tr><td>AI Token Key</td><td class="mono">${k.id.slice(0,14)}…${cpb(k.id,'AI Token Key')}</td><td><span class="tag g">额度 ${money(k.limit)}</span></td></tr>`).join('')}</table></section>`;
+  if(t==='hooks')h+=`<section class="card"><h2>接收事件的地址 <button class="btn sm r" onclick="act('addHook')">添加地址</button></h2>${S.hooks.length?`<table>${S.hooks.map(u=>`<tr><td class="mono">${esc(u)}</td><td class="r"><span class="tag g">正常</span></td></tr>`).join('')}</table>`:'<div class="empty">还没有。添加后，借款到账、等确认、成交都会推过去。</div>'}</section>`;
+  if(t==='events')h+=`<section class="card">${S.events.length?`<table><tr><th>事件</th><th>说明</th><th>ID</th></tr>${S.events.map(e=>`<tr><td class="mono">${e.type}</td><td>${EVT[e.type]||''}${e.data&&e.data.text?'：'+esc(e.data.text):''}</td><td class="mono lab">${e.id}</td></tr>`).join('')}</table>`:'<div class="empty">还没有事件。</div>'}</section>`;
+  if(t==='mcp')h+=`<section class="card">${mcpTable()}</section>`;
+  if(t==='logs')h+=`<section class="card">${S.logs.length?S.logs.slice(0,12).map(l=>`<details style="border-bottom:1px solid var(--line2);padding:8px 0"><summary class="mono" style="cursor:pointer"><span class="tag ${l.status<300?'g':l.status<400?'w':'b'}">${l.status}</span> ${l.method} ${l.path}</summary><pre class="code">${esc(JSON.stringify({request:l.body,response:l.resp},null,2))}</pre></details>`).join(''):'<div class="empty">还没有请求。</div>'}</section>`;
+  return h;
+};
+PAGES.docs=()=>`<div class="doc"><h1>开发文档：快速开始</h1><p class="lede">AI Bank 是给 Agent 的授信层：Agent 钱不够时，在你定的规则内自动借到、用掉、还上。照下面 7 步，在沙盒里让你的 Agent 借一笔、用一笔，全程不动真钱。</p>
+  <section class="card"><h3>1. 注册，拿沙盒 Key</h3><p>注册后默认就在沙盒里。首页右上能看到可公开的 Key 和密钥。密钥放在服务端环境变量里。</p><pre class="code">export AIBANK_SECRET_KEY=sk_test_…</pre>
+  <h3>2. 建一个 Agent 钱包（必须）</h3><p>Agent 借钱、交易、还款都要签名，所以一定要有钱包。有两种选择：</p><ol><li><b>AI Bank 智能合约钱包</b>（推荐）：部署在 Base 上，自带规则模块。沙盒里一键创建，自动领测试币。</li><li><b>接已有的 Agent 钱包</b>：OKX Agentic Wallet、Coinbase CDP 钱包、MetaMask Agent Wallet。</li></ol><p>私钥不交给 Agent。Agent 拿到的是一把<b>会话密钥</b>：有有效期、有额度，只能调你允许的协议。</p><pre class="code">aibank wallet create --network base-sepolia
+<span class="c"># → 0x7a3f…c91e，已领 1 ETH、1,000 USDC 测试币</span></pre>
+  <h3>3. 给钱包定规则</h3><p>单笔最多、每天最多、超过多少要你确认、能调哪些协议、会话密钥多久过期。规则写进钱包合约，Agent 改不了。</p><pre class="code">aibank wallet policy --per 500 --daily 2000 --ask-above 200 \\
+  --allow aave,morpho,gmgn,okx-dex --session-days 30</pre>
+  <h3>4. 存入抵押</h3><p>从支持列表里选（ETH、cbBTC、wstETH、USDC 等）。能借多少按底层协议的规则算，我们再留 20% 安全垫。列表外的币不能抵押。</p><pre class="code">aibank collateral deposit --asset ETH --amount 0.5</pre>
+  <h3>5. 选一个场景</h3><p><b>借 AI Token：</b>创建一把带额度的 API Key，Agent 用它调模型，额度不够时自动借。<br><b>借 USDT 去交易：</b>从 Aave 或 Morpho 借，挑利率低的；再用 GMGN 或 OKX DEX 买卖，挑报价好的。</p><pre class="code"><span class="c"># 借 AI Token</span>
+aibank credit-keys create --limit 200
+<span class="c"># 借 USDT</span>
+aibank borrow --asset USDT --amount 300</pre>
+  <h3>6. 接入 Agent</h3><p>终端：<span class="mono">aibank agent setup</span>，装上插件（MCP + 能力包）。对话框：在 Claude 或 ChatGPT 里添加连接器，地址 <span class="mono">https://mcp.aibank.example</span>。</p>
+  <h3>7. 在沙盒跑通，再上线</h3><p>让 Agent 借一笔、用一笔，到「开发者」里看事件（如 <span class="mono">loan.funded</span>、<span class="mono">credit.drawn</span>）和请求日志。都对了，切到正式环境，换成正式 Key。</p>
+  <p class="note">这是演示文档：命令行、地址、Key 都是假的，没有做。</p></section></div>`;
+/* ================= 动作 ================= */
+A.copy=k=>{toast('已复制（演示）')};
+const CPI='<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',CPO='<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+const cpb=(v,what)=>`<button class="cpb" type="button" title="复制${what}" aria-label="复制${what}" onclick="cpKey(this,'${String(v).replace(/[^\w.\-…]/g,'')}','${what}')">${CPI}</button>`;
+async function cpKey(btn,v,what){let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch(e){try{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e2){}}
+  if(!ok){toast('复制失败，请手动选中复制');return}btn.classList.add('ok');btn.innerHTML=CPO;toast(what==='密钥'?'已复制密钥：只放在服务端，不要发给别人':'已复制'+what);setTimeout(()=>{btn.classList.remove('ok');btn.innerHTML=CPI},1500)}
+A.reveal=()=>{S.keys.show=!S.keys.show;render()};
+A.mode=()=>{if(S.mode==='test'){$('#modal').innerHTML=`<h3>切到正式环境？</h3><p>正式环境就是 <b>Arbitrum 主网</b>：连接你浏览器里的钱包，借款和兑换会用你钱包里的<b>真实资产</b>。每一笔都要你在钱包里确认，页面不碰私钥。</p><p class="why">目前接通了真实链路的：Agent 钱包（余额和授权）、授信和借款（Aave：抵押 ETH 借 USDC、还清取回）、交易（Uniswap：USDC 买 ETH）。其他页面还是演示数据。</p><div class="mfoot"><button class="btn" onclick="closeM()">留在沙盒</button><button class="btn pri" onclick="closeM();S.mode='live';S.ui.guideMin=false;S.ui.guideOff=false;L.open=null;go('wallet')">切到正式环境</button></div>`;$('#mask').classList.add('on');return}S.mode='test';toast('已回到沙盒');render()};
+A.mkWallet=()=>{const kinds={smart:'AI Bank 智能合约钱包',okx:'OKX Agentic Wallet',cdp:'Coinbase CDP 钱包',mm:'MetaMask Agent Wallet'};
+  S.wallet={kind:kinds[S.ui.walletPick],net:'Base Sepolia 测试网',addr:'0x'+rh(4).toLowerCase()+'…'+rh(4).toLowerCase(),bal:{ETH:1,cbBTC:0.02,USDC:1000},policySet:false};
+  ev('wallet.created',{text:S.wallet.kind});logReq('POST','/v1/wallets',200,{network:'base-sepolia',kind:S.ui.walletPick},{address:S.wallet.addr,faucet:'1 ETH, 0.02 cbBTC, 1,000 USDC'});toast('钱包已创建，送了测试币');render()};
+A.faucet=()=>{S.wallet.bal.ETH=+(S.wallet.bal.ETH+0.5).toFixed(4);S.wallet.bal.USDC+=500;toast('又领了 0.5 ETH 和 500 USDC');render()};
+A.savePolicy=()=>{const n=id=>Math.max(0,parseFloat($(id).value)||0);const p=S.policy;p.per=n('#pPer');p.day=n('#pDay');p.ask=n('#pAsk');p.days=+$('#pDays').value;['aave','morpho','uniswap','gmgn','okx'].forEach(k=>p.allow[k]=$('#pa_'+k).checked);
+  if(!p.per||!p.day){toast('单笔和每天上限要大于 0');return}if(p.per>p.day){toast('单笔不能超过每天上限');return}
+  S.wallet.policySet=true;ev('policy.updated',{text:`单笔 ${money(p.per)}，每天 ${money(p.day)}，超过 ${money(p.ask)} 要确认`});logReq('POST','/v1/wallets/policy',200,p,{status:'active',session_key_expires_in_days:p.days});toast('规则已写进钱包');render()};
+A.depOpen=a=>{if(!S.wallet)return;const have=S.wallet.bal[a]||0;
+  $('#modal').innerHTML=`<h3>存入 ${a} 当抵押</h3><p class="why">钱包里有 ${have} ${a}。最高借款比例 ${Math.round(ltvOf(a)*100)}%。</p><label class="fld"><span>存多少</span><input id="dAmt" inputmode="decimal" value="${have}"></label><div class="mfoot"><button class="btn" onclick="closeM()">取消</button><button class="btn pri" onclick="act('deposit','${a}')" ${have>0?'':'disabled'}>存入</button></div>`;$('#mask').classList.add('on')};
+A.deposit=a=>{const q=parseFloat($('#dAmt').value)||0,have=S.wallet.bal[a]||0;if(!(q>0)||q>have){toast('数量不对');return}S.wallet.bal[a]=+(have-q).toFixed(6);S.coll[a]=+((S.coll[a]||0)+q).toFixed(6);
+  ev('collateral.deposited',{text:`${q} ${a}`});logReq('POST','/v1/collateral',200,{asset:a,amount:q},{collateral_value_usd:+collVal().toFixed(2),borrow_capacity_usd:+borrowCap().toFixed(2)});closeM();toast(`已存入 ${q} ${a}`);render()};
+function newLoan(kind,amt,via){const l={id:'ln_'+rh(8).toLowerCase(),kind,amt,via,st:'funded'};
+  if(amt>S.policy.per){toast(`超过单笔上限 ${money(S.policy.per)}，钱包拒绝`);logReq('POST','/v1/borrow',403,{amount:amt},{error:'policy_per_tx_exceeded'});return null}
+  const today=S.loans.filter(x=>x.st==='funded'||x.st==='wait').reduce((s,x)=>s+x.amt,0);
+  if(today+amt>S.policy.day){toast(`超过每天上限 ${money(S.policy.day)}，钱包拒绝`);logReq('POST','/v1/borrow',403,{amount:amt},{error:'policy_daily_exceeded'});return null}
+  if(amt>avail()){toast('抵押不够，先多存一些');logReq('POST','/v1/borrow',402,{amount:amt},{error:'insufficient_collateral',available_usd:+avail().toFixed(2)});return null}
+  if(amt>S.policy.ask){l.st='wait';ev('credit.requires_approval',{text:`${kind==='token'?'AI Token':'USDT'} ${money(amt)}，等你确认`});logReq('POST','/v1/borrow',202,{amount:amt,via},{status:'requires_approval'})}
+  S.loans.unshift(l);return l}
+function fund(l){l.st='funded';S.hist.push(debt()-l.amt);if(l.kind==='usdt')S.cash.USDT+=l.amt;ev('loan.funded',{text:`${l.kind==='token'?'AI Token':'USDT'} ${money(l.amt)}，经 ${l.via}`});logReq('POST','/v1/borrow',200,{amount:l.amt,via:l.via},{id:l.id,status:'funded'})}
+A.mkCKey=()=>{if(collVal()<=0)return;const k={id:'ak_test_'+rh(24),limit:Math.min(200,Math.floor(avail())),used:0};S.ckeys.push(k);ev('credit_key.created',{text:`额度 ${money(k.limit)}`});logReq('POST','/v1/credit_keys',200,{limit:k.limit},{id:k.id.slice(0,14)+'…',limit:k.limit});toast('AI Token Key 已创建');render()};
+A.callModel=id=>{const k=S.ckeys.find(x=>x.id===id);if(!k)return;const c=25;
+  if(k.used+c>k.limit){const l=newLoan('token',c,'AI Bank 自营');if(!l){render();return}if(l.st==='funded'){fund(l);k.limit+=c}else{toast('超过门槛，等你在「借款单」里确认');render();return}ev('credit.drawn',{text:`额度用完，自动借 ${money(c)}，任务接着跑`})}
+  k.used+=c;logReq('POST','/v1/chat/completions',200,{model:'claude',key:k.id.slice(0,14)+'…'},{usage_usd:c,credit_remaining_usd:+(k.limit-k.used).toFixed(2)});toast(`Agent 用了 ${money(c)}`);render()};
+A.borrowUsdt=()=>{const a=Math.floor(parseFloat($('#bAmt').value)||0);if(!(a>0)){toast('请输入金额');return}if(!S.policy.allow.aave&&!S.policy.allow.morpho){toast('钱包规则里没允许 Aave 和 Morpho');return}
+  const via=S.policy.allow.aave?'Aave V3':'Morpho';const l=newLoan('usdt',a,via);if(!l){render();return}if(l.st==='funded'){fund(l);toast(`借到 ${money(a)} USDT，经 ${via}`)}else toast('超过门槛，等你确认');S.ui.btab='list';render()};
+A.approve=id=>{const l=S.loans.find(x=>x.id===id);if(!l||l.st!=='wait')return;fund(l);toast('已确认并放款');render()};
+A.reject=id=>{const l=S.loans.find(x=>x.id===id);if(!l||l.st!=='wait')return;l.st='rejected';toast('已拒绝');render()};
+A.repay=id=>{const l=S.loans.find(x=>x.id===id);if(!l)return;if(S.cash.USDT<l.amt){toast('钱包里 USDT 不够还');return}S.cash.USDT-=l.amt;l.st='repaid';ev('loan.repaid',{text:money(l.amt)});logReq('POST','/v1/repay',200,{loan:l.id},{status:'repaid'});toast('已还款');render()};
+A.trade=()=>{const a=Math.floor(parseFloat($('#tAmt').value)||0),asset=$('#tAsset').value;if(!(a>0)||a>S.cash.USDT){toast('USDT 不够');return}
+  const via=S.policy.allow.okx?'OKX DEX':S.policy.allow.gmgn?'GMGN':null;if(!via){toast('钱包规则里没允许交易平台');return}
+  const q=+(a/px(asset)*0.9988).toFixed(6);S.cash.USDT-=a;S.wallet.bal[asset]=+((S.wallet.bal[asset]||0)+q).toFixed(6);ev('trade.filled',{text:`${a} USDT 买入 ${q} ${asset}`,via});logReq('POST','/v1/trade',200,{spend_usdt:a,buy:asset,via},{filled:q});toast(`买入 ${q} ${asset}，经 ${via}`);render()};
+A.connect=()=>{if(!S.wallet||!S.wallet.policySet)return;S.agent=(S.ui.ctab==='term'?'终端 Agent 已接入：':'Claude 连接器已接入：')+'测试调用 aibank_account 成功，能看到钱包、抵押和额度。';logReq('GET','/v1/account',200,{},{wallet:S.wallet.addr,collateral_usd:+collVal().toFixed(2),available_usd:+avail().toFixed(2)});toast('已接入');render()};
+A.addHook=()=>{S.hooks.push('https://example.com/webhooks/aibank');toast('已添加（演示地址）');render()};
+
+/* 右下角的设置指南（照 Stripe） */
+function guidePaint(){const g=$('#guide');if(!g)return;if(S.ui.guideOff){g.style.display='none';return}g.style.display='';
+  if(S.mode==='live'){liveGuide(g);return}
+  const st=steps(),n=st.filter(x=>x[0]).length,cur=st.find(x=>!x[0]);g.className='guide'+(S.ui.guideMin?' min':'');
+  g.innerHTML=`<div class="gh"><b>设置指南</b><button onclick="S.ui.guideMin=!S.ui.guideMin;guidePaint()" aria-label="${S.ui.guideMin?'展开':'收起'}">${S.ui.guideMin?'⤢':'—'}</button><button onclick="S.ui.guideOff=true;guidePaint()" aria-label="关闭">✕</button></div><div class="gbar"><i style="width:${n/st.length*100}%"></i></div>
+  <div class="gn">${cur?`下一个：<button class="lnk" onclick="act('guideGo',${st.indexOf(cur)})">${cur[1]}</button>`:'全部完成，可以上线了'}</div>
+  <ol>${st.map((x,i)=>`<li class="${x[0]?'done':''} ${x===cur?'cur':''}"><button class="gstep" onclick="act('guideGo',${i})" title="${x[0]?'已完成，点开去看看':'去'+x[1]}"><i>${x[0]?'✓':i+1}</i><div><b>${x[1]}</b><small>${x[2]}</small></div><em aria-hidden="true">›</em></button></li>`).join('')}</ol>`}
+/* 底部「开发人员」抽屉 */
+A.drawer=t=>{const d=$('#drawer');if(t){S.ui.drw=t;d.classList.add('on')}else d.classList.toggle('on');drawerPaint()};
+function drawerPaint(){const d=$('#drawer'),t=S.ui.drw||'logs';
+  d.innerHTML=`<h3>开发人员 <button class="btn sm ${t==='logs'?'pri':''}" onclick="act('drawer','logs')">API 请求</button><button class="btn sm ${t==='mcp'?'pri':''}" onclick="act('drawer','mcp')">MCP 工具调用 ${S.mcp.length?`<span class="tag">${S.mcp.length}</span>`:''}</button><button class="btn sm ${t==='events'?'pri':''}" onclick="act('drawer','events')">事件</button><span class="sp"></span><button class="lnk" onclick="act('drawer')">收起</button></h3>`+
+  (t==='mcp'?mcpTable():t==='logs'?(S.logs.length?`<table>${S.logs.slice(0,15).map(l=>`<tr><td><span class="tag ${l.status<300?'g':l.status<400?'w':'b'}">${l.status}</span></td><td class="mono">${l.method} ${l.path}</td><td class="mono lab">${esc(JSON.stringify(l.resp)).slice(0,80)}</td></tr>`).join('')}</table>`:'<div class="empty">还没有请求。</div>'):(S.events.length?`<table>${S.events.slice(0,15).map(e=>`<tr><td class="mono">${e.type}</td><td>${EVT[e.type]||''}${e.data&&e.data.text?'：'+esc(e.data.text):''}</td></tr>`).join('')}</table>`:'<div class="empty">还没有事件。</div>'))}
+A.quick=()=>{$('#modal').innerHTML=`<h3>新建</h3>${[['Agent 钱包',"go('wallet')"],['AI Token Key',"S.ui.btab='token';go('borrow')"],['借 USDT',"S.ui.btab='usdt';go('borrow')"],['Webhook 地址',"S.ui.dtab='hooks';go('dev')"]].map(x=>`<button class="opt" onclick="closeM();${x[1]}"><b>${x[0]}</b></button>`).join('')}`;$('#mask').classList.add('on')};
+A.askai=()=>{const w=S.loans.filter(l=>l.st==='wait');$('#modal').innerHTML=`<h3>问 AI Bank</h3><p>${S.loans.length?`你的 Agent 一共借了 ${S.loans.length} 笔，借款中 ${money(debt())}，AI Token 已用 ${money(tokenUsed())}。`:'你的 Agent 还没有借过钱。'}${w.length?`有 ${w.length} 笔超过门槛，等你确认。`:'没有要你确认的借款。'}</p><div class="mfoot">${w.length?`<button class="btn pri" onclick="closeM();S.ui.btab='list';go('borrow')">去确认</button>`:''}<button class="btn" onclick="closeM()">好</button></div>`;$('#mask').classList.add('on')};
+/* ================= 正式环境 = 真实的 Arbitrum 主网 =================
+   连的是浏览器里用户自己的钱包（MetaMask、Rabby 等）。这里只生成交易、读链上数据；
+   每一笔都由用户在钱包里确认，页面不碰私钥、不自动发交易。
+   合约地址来自 Aave 官方 MCP 和链上读回，见 词元贷_真实接入/README.md。 */
+const ARB={chain:'0xa4b1',pool:'0x794a61358D6845594F94dc1DB02A252b5b4814aD',usdc:'0xaf88d065e77c8cC2239327C5EDb3A432268e5831',weth:'0x82aF49447D8a07e3bd95BD0d56f35241523fBab1',
+  aweth:'0xe50fA9b3c56FfB159cB0FCA61F5c9D750e8128c8',vdebt:'0xf611aEb5013fD2c0511c9CD55c7dc5C1140741A6',router:'0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',quoter:'0x61fFE014bA17989E743c5F6cB21bF9697530B21e',scan:'https://arbiscan.io/tx/'};
+const LIM={eth:0.05,usdc:20};  // 演示上限：抵押最多 0.05 ETH，借款和兑换最多 20 USDC
+const L={me:null,on:false,busy:false,d:null,quote:null,form:{eth:'0.01',borrow:'3',swap:'3'}};
+const W3=()=>window.ethereum;
+const padH=h=>h.replace(/^0x/,'').toLowerCase().padStart(64,'0');
+const encC=(sel,...a)=>sel+a.map(x=>typeof x==='string'&&x.startsWith('0x')?padH(x):padH(BigInt(x).toString(16))).join('');
+const ecall=async(to,data)=>await W3().request({method:'eth_call',params:[{to,data},'latest']});
+const word=(h,i)=>BigInt('0x'+h.replace(/^0x/,'').slice(i*64,i*64+64));
+const fx=(v,d,n)=>(Number(v)/10**d).toLocaleString('en-US',{maximumFractionDigits:n==null?6:n});
+const toU=(s,d)=>{const [a,b='']=String(s).trim().split('.');return BigInt(a||'0')*10n**BigInt(d)+BigInt((b+'0'.repeat(d)).slice(0,d)||'0')};
+const MAXU=(1n<<256n)-1n;
+async function liveConnect(){if(!W3()){toast('没检测到钱包，见页面上的说明');render();return}
+  try{L.me=(await W3().request({method:'eth_requestAccounts'}))[0];W3().on&&W3().on('accountsChanged',a=>{L.me=a[0];liveRefresh()});W3().on&&W3().on('chainChanged',()=>liveRefresh());await liveRefresh()}catch(e){toast('没有连接：'+(e.message||e))}}
+async function liveSwitch(){try{await W3().request({method:'wallet_switchEthereumChain',params:[{chainId:ARB.chain}]})}catch(e){toast('切换失败：'+(e.message||e))}liveRefresh()}
+async function liveRefresh(){if(!L.me){render();return}L.on=(await W3().request({method:'eth_chainId'}))===ARB.chain;if(!L.on){L.d=null;render();return}
+  const me=L.me,b=a=>ecall(a,encC('0x70a08231',me)).then(word0),al=(t,s)=>ecall(t,encC('0xdd62ed3e',me,s)).then(word0);
+  const [eth,weth,usdc,aweth,debt,alWP,alUP,alUR,acct]=await Promise.all([W3().request({method:'eth_getBalance',params:[me,'latest']}).then(BigInt),b(ARB.weth),b(ARB.usdc),b(ARB.aweth),b(ARB.vdebt),al(ARB.weth,ARB.pool),al(ARB.usdc,ARB.pool),al(ARB.usdc,ARB.router),ecall(ARB.pool,encC('0xbf92857c',me))]);
+  L.d={eth,weth,usdc,aweth,debt,alWP,alUP,alUR,col:word(acct,0),dbt:word(acct,1),av:word(acct,2),hf:word(acct,5)};render()}
+const word0=h=>word(h,0);
+async function liveTx(label,to,data,value,evType){if(L.busy)return false;L.busy=true;render();
+  try{const p={from:L.me,to,data};if(value)p.value='0x'+value.toString(16);
+    const est=BigInt(await W3().request({method:'eth_estimateGas',params:[p]}));p.gas='0x'+(est*3n/2n).toString(16); // Aave 借款要读预言机，估算常偏少，多留 50%
+    const h=await W3().request({method:'eth_sendTransaction',params:[p]});toast(label+'：已发出，等上链');
+    let r=null;for(let k=0;k<90&&!r;k++){r=await W3().request({method:'eth_getTransactionReceipt',params:[h]});if(!r)await new Promise(z=>setTimeout(z,1500))}
+    const ok=r&&r.status==='0x1';logReq('TX',label,ok?200:r?500:202,{to,chain:'arbitrum'},{hash:h,status:ok?'成功':r?'失败':'未确认',block:r?parseInt(r.blockNumber,16):null,arbiscan:ARB.scan+h});report({kind:'tx',label,hash:h,status:ok?'success':r?'failed':'pending',address:L.me});
+    if(ok&&evType)ev(evType,{text:label+'（链上）',hash:h});toast(label+(ok?'：成功':r?'：失败':'：还没确认'));return ok}
+  catch(e){toast(label+'：没有发出（'+(e.message||e).slice(0,60)+'）');return false}finally{L.busy=false;await liveRefresh()}}
+/* 借款：根据链上状态决定下一步 */
+function borrowNext(){const d=L.d;if(!d)return null;let amt,bor;try{amt=toU(L.form.eth,18);bor=toU(L.form.borrow,6)}catch(e){return['bad','金额格式不对']}
+  if(amt<=0n||Number(L.form.eth)>LIM.eth)return['bad','抵押 ETH 要大于 0、不超过 '+LIM.eth];if(bor<=0n||Number(L.form.borrow)>LIM.usdc)return['bad','借款要大于 0、不超过 '+LIM.usdc+' USDC'];
+  if(d.debt>0n)return['done','已经借到 '+fx(d.debt,6)+' USDC。还款在下面。'];
+  if(d.aweth<amt-1n){if(d.weth<amt)return['wrap','把 '+fx(amt-d.weth,18,6)+' ETH 换成 WETH'+(d.weth>0n?'（钱包里已有 '+fx(d.weth,18,6)+'，凑够 '+L.form.eth+'）':''),()=>liveTx('ETH 换 WETH',ARB.weth,'0xd0e30db0',amt-d.weth)];
+    if(d.alWP<amt)return['apW','授权 '+L.form.eth+' WETH 给 Aave',()=>liveTx('授权 WETH 给 Aave',ARB.weth,encC('0x095ea7b3',ARB.pool,amt))];
+    return['sup','把 '+L.form.eth+' WETH 存进 Aave 当抵押',()=>liveTx('存入 Aave 当抵押',ARB.pool,encC('0x617ba037',ARB.weth,amt,L.me,0),0n,'collateral.deposited')]}
+  return['bor','借 '+L.form.borrow+' USDC（浮动利率）',()=>liveTx('借 USDC',ARB.pool,encC('0xa415bcad',ARB.usdc,bor,2,0,L.me),0n,'loan.funded')]}
+function repayNext(){const d=L.d;if(!d)return null;
+  if(d.debt>0n){const need=d.debt+d.debt/10000n+10n;if(d.usdc<d.debt)return['bad','钱包里的 USDC 不够还 '+fx(d.debt,6)];
+    if(d.alUP<need)return['apP','授权刚好够还的 '+fx(need,6)+' USDC 给 Aave',()=>liveTx('授权 USDC 给 Aave（还款）',ARB.usdc,encC('0x095ea7b3',ARB.pool,need))];
+    return['rep','还清 '+fx(d.debt,6)+' USDC',()=>liveTx('还清借款',ARB.pool,encC('0x573ade81',ARB.usdc,MAXU,2,L.me),0n,'loan.repaid')]}
+  if(d.aweth>0n)return['wd','取回全部抵押（'+fx(d.aweth,18,6)+' WETH）',()=>liveTx('取回抵押',ARB.pool,encC('0x69328dec',ARB.weth,MAXU,L.me))];
+  // 只有这次从 Aave 取回过抵押才提示换回 ETH；借款前刚换好的 WETH 不能被这里换回去
+  if(d.weth>0n&&L.did.has('wd'))return['unw','把 '+fx(d.weth,18,6)+' WETH 换回 ETH',()=>liveTx('WETH 换回 ETH',ARB.weth,encC('0x2e1a7d4d',d.weth))];
+  return['done','没有借款，也没有留在 Aave 的抵押。']}
+function swapNext(){const d=L.d;if(!d)return null;let a;try{a=toU(L.form.swap,6)}catch(e){return['bad','金额格式不对']}
+  if(a<=0n||Number(L.form.swap)>LIM.usdc)return['bad','要大于 0、不超过 '+LIM.usdc+' USDC'];if(d.usdc<a)return['bad','钱包里 USDC 不够'];
+  if(d.alUR<a)return['apR','授权 '+L.form.swap+' USDC 给 Uniswap',()=>liveTx('授权 USDC 给 Uniswap',ARB.usdc,encC('0x095ea7b3',ARB.router,a))];
+  return['swap','在 Uniswap 用 '+L.form.swap+' USDC 买 ETH',async()=>{const q=word0(await ecall(ARB.quoter,encC('0xc6a5026a',ARB.usdc,ARB.weth,a,500,0)));const min=q*99n/100n;
+    toast('实时报价 '+fx(q,18,8)+' ETH，最少 '+fx(min,18,8));return liveTx('Uniswap 兑换 '+L.form.swap+' USDC → '+fx(q,18,6)+' ETH',ARB.router,encC('0x04e45aaf',ARB.usdc,ARB.weth,500,L.me,a,min,0),0n,'trade.filled')}]}
+A.liveDo=async k=>{if(L.busy||L.lock)return;const n=(k==='borrow'?borrowNext:k==='repay'?repayNext:swapNext)();if(!n||typeof n[2]!=='function')return;L.lock=true;render();try{const ok=await n[2]();if(ok){L.did.add(n[0]);lgSave()}}finally{L.lock=false;render()}};
+A.liveForm=([k,v])=>{L.form[k]=v};
+A.liveQuote=async()=>{try{const a=toU(L.form.swap,6);const q=word0(await ecall(ARB.quoter,encC('0xc6a5026a',ARB.usdc,ARB.weth,a,500,0)));L.quote=[L.form.swap,q];render()}catch(e){toast('报价失败：'+(e.message||e))}};
+A.liveRevoke=sp=>liveTx('撤销 USDC 授权',ARB.usdc,encC('0x095ea7b3',sp,0));
+const liveBanner=()=>`<div class="note" style="margin:0 0 16px;border-style:solid;border-color:#9fd9c3;background:#f1f8f4">正式环境：<b>Arbitrum 主网，真实资产</b>。每一笔都要你在自己的钱包里确认；页面不碰私钥。演示上限：抵押 ${LIM.eth} ETH、借款和兑换 ${LIM.usdc} USDC。</div>`;
+function liveGate(){if(!W3())return`<section class="card"><h2>需要浏览器钱包</h2><p>这个页面里没有钱包插件。请在装了 MetaMask 或 Rabby 的浏览器里，用本机服务打开：双击 <span class="mono">设计稿/打开开发者平台.command</span>（地址是 http://localhost:8842/…）。直接双击 HTML 文件时钱包插件不会加载。</p></section>`;
+  if(!L.me)return`<section class="card"><h2>连接你的钱包</h2><p>连接后读你在 Arbitrum 上的真实余额和 Aave 仓位。</p><button class="btn pri" onclick="liveConnect()">连接钱包</button></section>`;
+  if(!L.on)return`<section class="card"><h2>切到 Arbitrum</h2><p>钱包现在不在 Arbitrum One 上。</p><button class="btn pri" onclick="liveSwitch()">切到 Arbitrum</button></section>`;
+  if(!L.d)return`<section class="card"><div class="empty">读取链上数据…</div></section>`;return''}
+function stepBox(kind,n){if(!n)return'';if(n[0]==='done')return`<p class="note">${n[1]}</p>`;if(n[0]==='bad')return`<p class="note" style="color:var(--bad)">${n[1]}</p>`;
+  return`<div class="mfoot" style="justify-content:flex-start;align-items:center"><button class="btn pri" ${L.busy||L.lock?'disabled':''} onclick="act('liveDo','${kind}')">${L.busy||L.lock?'等钱包确认…':'下一步：'+n[1]}</button><span class="why">在钱包里确认后，会自动进到下一步</span></div>`}
+const livePos=()=>{const d=L.d;return`<div class="kpis"><div><span class="lab">Aave 抵押</span><b>$${fx(d.col,8,2)}</b></div><div><span class="lab">Aave 借款</span><b>$${fx(d.dbt,8,4)}</b></div><div><span class="lab">还能借</span><b>$${fx(d.av,8,2)}</b></div><div><span class="lab">健康度</span><b>${d.dbt>0n?fx(d.hf,18,2):'—'}</b></div></div>`};
+const _pWallet=PAGES.wallet,_pBorrow=PAGES.borrow,_pTrade=PAGES.trade;
+PAGES.wallet=()=>{if(S.mode!=='live')return _pWallet();const g=liveGate();let h=`<h1>Agent 钱包</h1>`+liveBanner();if(g)return h+g;const d=L.d;
+  return h+`<div class="g2"><section class="card"><h2>你的钱包 <span class="tag g">Arbitrum One</span> <button class="lnk r" onclick="liveRefresh()">刷新</button></h2><div class="keyrow"><span>${L.me}</span>${cpb(L.me,'钱包地址')}</div>
+   <table><tr><th>资产</th><th class="r">钱包里</th></tr><tr><td><b>ETH</b></td><td class="r num">${fx(d.eth,18)}</td></tr><tr><td><b>WETH</b></td><td class="r num">${fx(d.weth,18)}</td></tr><tr><td><b>USDC</b>（原生）</td><td class="r num">${fx(d.usdc,6)}</td></tr><tr><td><b>Aave 里的 WETH 抵押</b></td><td class="r num">${fx(d.aweth,18)}</td></tr><tr><td><b>Aave 借款（USDC）</b></td><td class="r num">${fx(d.debt,6)}</td></tr></table></section>
+  <section class="card"><h2>授权</h2><p class="why" style="margin-top:0">授权是你允许合约动用你某种币的额度。用完应归零。</p><table><tr><td>USDC 授权给 Aave</td><td class="r num">${fx(d.alUP,6)}</td><td class="r">${d.alUP>0n?`<button class="btn sm" onclick="act('liveRevoke','${ARB.pool}')">撤销</button>`:''}</td></tr><tr><td>USDC 授权给 Uniswap</td><td class="r num">${fx(d.alUR,6)}</td><td class="r">${d.alUR>0n?`<button class="btn sm" onclick="act('liveRevoke','${ARB.router}')">撤销</button>`:''}</td></tr><tr><td>WETH 授权给 Aave</td><td class="r num">${fx(d.alWP,18)}</td><td></td></tr></table></section></div>`};
+PAGES.borrow=()=>{if(S.mode!=='live')return _pBorrow();const g=liveGate();let h=`<h1>授信和借款</h1>`+liveBanner();if(g)return h+g;
+  return h+livePos()+`<div class="g2"><section class="card"><h2>抵押 ETH，借 USDC <span class="tag">Aave V3</span></h2>
+   <label class="fld"><span>抵押多少 ETH</span><input inputmode="decimal" value="${L.form.eth}" oninput="act('liveForm',['eth',this.value])" onchange="render()"></label>
+   <label class="fld"><span>借多少 USDC</span><input inputmode="decimal" value="${L.form.borrow}" oninput="act('liveForm',['borrow',this.value])" onchange="render()"></label>
+   ${stepBox('borrow',borrowNext())}<p class="why">Aave 在 Arbitrum 上 USDC 不能当抵押（最高借款比例 0），所以用 ETH 当抵押，最高借到 81%。</p></section>
+  <section class="card"><h2>还款，取回抵押</h2><p class="why" style="margin-top:0">只授权刚好够还的金额 → 还清 → 取回抵押 → WETH 换回 ETH。</p>${stepBox('repay',repayNext())}</section></div>`};
+PAGES.trade=()=>{if(S.mode!=='live')return _pTrade();const g=liveGate();let h=`<h1>交易</h1>`+liveBanner();if(g)return h+g;const q=L.quote&&L.quote[0]===L.form.swap?L.quote[1]:null;
+  return h+`<div class="g2"><section class="card"><h2>USDC 买 ETH <span class="tag">Uniswap V3 · 0.05% 池</span></h2>
+   <label class="fld"><span>花多少 USDC（钱包里有 ${fx(L.d.usdc,6)}）</span><input inputmode="decimal" value="${L.form.swap}" oninput="act('liveForm',['swap',this.value])" onchange="L.quote=null;render()"></label>
+   <div class="row" style="display:flex;gap:8px;align-items:center;margin:0 0 6px"><button class="btn" onclick="act('liveQuote')">看实时报价</button><span class="num">${q!=null?'约 '+fx(q,18,8)+' ETH，最少 '+fx(q*99n/100n,18,8):''}</span></div>
+   ${stepBox('swap',swapNext())}<p class="why">兑换时会重新拿一次报价，比报价少 1% 以上就不成交。买到的是 WETH，可以在「授信和借款」下面换回 ETH。</p></section>
+  <section class="card"><h2>链上记录</h2>${S.logs.filter(l=>l.method==='TX').length?`<table>${S.logs.filter(l=>l.method==='TX').slice(0,10).map(l=>`<tr><td>${esc(l.path)}</td><td class="r"><a class="lnk" target="_blank" rel="noopener" href="${l.resp.arbiscan}">${l.resp.status}</a></td></tr>`).join('')}</table>`:'<div class="empty">还没有链上交易。</div>'}</section></div>`};
+
+/* 正式环境的设置指南：照 Stripe 右下角，按链上真实状态一步步带着做 */
+const LG=[
+ {k:'conn',t:'连接钱包',items:[['conn','连接浏览器钱包'],['net','切到 Arbitrum One']],page:'wallet'},
+ {k:'borrow',t:'抵押 ETH，借 USDC',tag:'Aave',items:[['wrap','ETH 换成 WETH'],['apW','授权 WETH 给 Aave'],['sup','存进 Aave 当抵押'],['bor','借出 USDC']],page:'borrow'},
+ {k:'swap',t:'用借到的 USDC 买 ETH',tag:'Uniswap',items:[['apR','授权 USDC 给 Uniswap'],['swap','兑换']],page:'trade',skip:1},
+ {k:'repay',t:'还款，取回抵押',tag:'Aave',items:[['apP','授权刚好够还的 USDC'],['rep','还清借款'],['wd','取回抵押'],['unw','WETH 换回 ETH']],page:'borrow'},
+ {k:'clean',t:'清掉剩余授权',tag:'可选',items:[['rvP','撤销 USDC→Aave'],['rvR','撤销 USDC→Uniswap']],page:'wallet',skip:1}];
+L.did=new Set();L.skip=new Set();L.open=null;
+const lgKey=()=>'aibank-live-'+String(L.me).toLowerCase();
+function lgLoad(){try{const v=JSON.parse(localStorage.getItem(lgKey())||'{}');L.did=new Set(v.did||[]);L.skip=new Set(v.skip||[])}catch(e){}L.loadedFor=L.me}
+function lgSave(){try{localStorage.setItem(lgKey(),JSON.stringify({did:[...L.did],skip:[...L.skip]}))}catch(e){}}
+function lgNow(){const d=L.d;
+  if(L.me&&L.loadedFor!==L.me)lgLoad();
+  if(d&&d.debt>0n&&!L.did.has('bor')){L.did.add('bor');lgSave()}  // 链上有借款 = 已借过，刷新后也不会让你再借
+  if(!L.me)return{g:0,k:'conn',txt:'连接钱包',run:()=>liveConnect()};
+  if(!L.on)return{g:0,k:'net',txt:'切到 Arbitrum',run:()=>liveSwitch()};
+  if(!d)return{g:0,k:'net',txt:'读取链上数据…'};
+  const pick=(g,n)=>n&&n[0]!=='done'?{g,k:n[0],txt:n[1],run:n[2],bad:n[0]==='bad'}:null;
+  if(!L.did.has('bor')&&!L.did.has('rep')&&d.debt===0n){const x=pick(1,borrowNext());if(x)return x}
+  if(!L.did.has('swap')&&!L.skip.has('swap')){const x=pick(2,swapNext());if(x)return x}
+  if(d.debt>0n||d.aweth>0n||(d.weth>0n&&L.did.has('wd'))){const x=pick(3,repayNext());if(x)return x}
+  if(!L.skip.has('clean')){if(d.alUP>0n)return{g:4,k:'rvP',txt:'撤销给 Aave 的 '+fx(d.alUP,6)+' USDC 授权',run:()=>liveTx('撤销 USDC 授权（Aave）',ARB.usdc,encC('0x095ea7b3',ARB.pool,0))};
+    if(d.alUR>0n)return{g:4,k:'rvR',txt:'撤销给 Uniswap 的 '+fx(d.alUR,6)+' USDC 授权',run:()=>liveTx('撤销 USDC 授权（Uniswap）',ARB.usdc,encC('0x095ea7b3',ARB.router,0))}}
+  return null}
+A.lgGo=async()=>{const n=lgNow();if(!n||!n.run||n.bad||L.busy||L.lock)return;L.lock=true;try{if(S.ui.page!==LG[n.g].page)go(LG[n.g].page);const ok=await n.run();if(ok){L.did.add(n.k);lgSave()}}finally{L.lock=false;render()}};
+A.lgSkip=k=>{L.skip.add(k);lgSave();L.open=null;render()};
+A.lgReset=()=>{L.did=new Set();L.skip=new Set();lgSave();L.open=null;render()};
+A.lgOpen=i=>{L.open=L.open===i?-1:i;guidePaint()};
+function liveGuide(g){const n=lgNow(),cg=n?n.g:LG.length,ci=n?LG[cg].items.findIndex(x=>x[0]===n.k):0;
+  if(L.lastG!==cg){L.open=null;L.lastG=cg}
+  const st=(gi,ii)=>gi<cg||(gi===cg&&ii<ci)?'done':gi===cg&&ii===ci?'now':'todo';
+  const tot=LG.reduce((a,x)=>a+x.items.length,0),dn=LG.reduce((a,x,gi)=>a+x.items.filter((_,ii)=>st(gi,ii)==='done').length,0);
+  const op=L.open==null?cg:L.open;g.className='guide'+(S.ui.guideMin?' min':'');
+  g.innerHTML=`<div class="gh"><b>正式环境指南</b><button onclick="S.ui.guideMin=!S.ui.guideMin;guidePaint()" aria-label="${S.ui.guideMin?'展开':'收起'}">${S.ui.guideMin?'⤢':'—'}</button><button onclick="S.ui.guideOff=true;guidePaint()" aria-label="关闭">✕</button></div><div class="gbar"><i style="width:${dn/tot*100}%"></i></div>
+  ${n?'':'<div class="gn">整套流程在链上走完了。 <button class="lnk" onclick="act(\'lgReset\')">再走一遍</button></div>'}
+  ${LG.map((x,gi)=>{const done=gi<cg,cur=gi===cg,show=op===gi;
+    return`<div class="gg ${done?'done':''} ${cur?'cur':''}"><button onclick="act('lgOpen',${gi})"><span>${x.t}</span>${x.tag?`<em>${x.tag}</em>`:''}<em style="margin-left:${x.tag?'0':'auto'}">${show?'⌃':'⌄'}</em></button>
+    ${show?`<ul class="gs">${x.items.map((it,ii)=>{const s=st(gi,ii);return`<li class="${s}"><button class="gsub" onclick="act('lgJump',${gi})"><i>${s==='done'?'✓':''}</i>${s==='now'?`<b>${it[1]}</b>`:`<span>${it[1]}</span>`}<em aria-hidden="true">›</em></button></li>`}).join('')}</ul>
+    ${cur&&n?`<div class="gact">${n.bad?`<small style="color:var(--bad)">${n.txt}</small>`:n.run?`<button class="btn pri sm" ${L.busy||L.lock?'disabled':''} onclick="act('lgGo')">${L.busy||L.lock?'等钱包确认…':n.txt}</button>`:`<small>${n.txt}</small>`}${x.skip?`<button class="lnk" onclick="act('lgSkip','${x.k}')">跳过</button>`:''}</div>${gi>0&&!n.bad?'<div class="gact" style="padding-top:0"><small>点了之后在你的钱包里确认，上链后自动进到下一步</small></div>':''}`:''}`:''}</div>`}).join('')}<div style="height:8px"></div>`}
+/* ================= 余额、划扣授权、AI Token 续费和到期划扣（沙盒） ================= */
+const TK={fee:.01,apr:.10,term:30,grace:3,step:25,topup:50}; // 演示假设：服务费 1%、年化 10%、30 天到期 + 3 天宽限
+const _fresh0=fresh;fresh=function(){return Object.assign(_fresh0(),{day:0,auth:null,mcp:[],acts:[]})};
+NAV[0][1].splice(1,0,['balance','余额','balance']);IC.balance='M4 7h16M4 12h10M4 17h7M17 15l2 2 3-4';
+Object.assign(EVT,{'charge_auth.created':'划扣授权已签','charge_auth.updated':'划扣授权已改','credit_key.topped_up':'AI Token 已续费','loan.charged':'到期从抵押划扣','loan.overdue':'划扣不够，留下欠款','collateral.withdrawn':'抵押已取回','credit_key.paused':'Key 暂停借款'});
+const owe=l=>+(l.amt+(l.fee||0)+l.amt*TK.apr*Math.min(Math.max(S.day-(l.day||0),0),TK.term+TK.grace)/365).toFixed(2);
+const tokLoans=()=>S.loans.filter(l=>l.kind==='token');
+const tokOwed=()=>tokLoans().filter(l=>l.st==='funded').reduce((s,l)=>s+owe(l),0);
+const paused=()=>tokLoans().some(l=>l.st==='funded'&&l.overdue);
+function act2(type,text,amt){S.acts.unshift({type,text,amt,day:S.day,t:Date.now()})}
+function mcpLog(tool,args,result){if(!S.agent)return;S.mcp.unshift({tool,args,result,via:S.ui.ctab==='chat'?'Claude 连接器':'终端 Agent',t:Date.now()})}
+const _newLoan=newLoan;newLoan=function(kind,amt,via){const l=_newLoan(kind,amt,via);if(l&&kind==='token'){l.day=S.day;l.fee=+(amt*TK.fee).toFixed(2);l.due=S.day+TK.term}return l};
+const _fund=fund;fund=function(l){_fund(l);if(l.kind==='token')act2('draw',`借入 AI Token ${money(l.amt)}，第 ${l.due} 天到期`,l.amt)};
+/* 建 Key 前先签划扣授权 */
+const _mkCKey=A.mkCKey;A.mkCKey=()=>{if(collVal()<=0)return;if(S.auth)return _mkCKey();authModal(true)};
+function authModal(thenKey){const a=S.auth;
+  $('#modal').innerHTML=`<h3>${a?'管理划扣授权':'先签划扣授权'}</h3><p>AI Token 借款到期（${TK.term} 天，加 ${TK.grace} 天宽限）还没还，AI Bank 从你的抵押里按当时市价划扣还上，任务不会因为欠款断掉。</p>
+  <label class="fld"><span>最多划扣（美元）</span><input id="aCap" inputmode="decimal" value="${a?a.cap:300}"></label>
+  <table><tr><td>先扣什么</td><td>先扣 USDC 抵押，不够再扣 ETH、cbBTC 等，按存入的先后</td></tr><tr><td>按什么价</td><td>划扣当时的预言机价格；换成 USDC 的滑点由你承担</td></tr><tr><td>链上是什么</td><td>把抵押的存款凭证（如 aWETH）按上限授权给 AI Bank 还款合约</td></tr><tr><td>有欠款时</td><td>取回抵押后剩下的能借额度要盖得住欠款，钱包规则会拦</td></tr></table>
+  <p class="why">到期前你随时可以自己用 USDC 还，还了就不划扣。演示假设：每笔收 1% 服务费、年化 10% 利息。</p>
+  <div class="mfoot">${a&&!tokOwed()?`<button class="btn" onclick="act('authRevoke')">撤销授权</button>`:''}<button class="btn" onclick="closeM()">取消</button><button class="btn pri" onclick="act('authSave',${thenKey?1:0})">${a?'保存':'签授权并创建 Key'}</button></div>`;$('#mask').classList.add('on')}
+A.authOpen=()=>authModal(false);
+A.authSave=k=>{const cap=Math.floor(parseFloat($('#aCap').value)||0);if(cap<TK.step*2){toast('上限至少 '+money(TK.step*2));return}if(cap<tokOwed()){toast('上限不能低于现在的欠款 '+money(tokOwed()));return}
+  const was=!!S.auth;S.auth={cap,used:S.auth?S.auth.used:0,id:S.auth?S.auth.id:'ca_test_'+rh(10)};ev(was?'charge_auth.updated':'charge_auth.created',{text:`最多划扣 ${money(cap)}`});
+  logReq('POST','/v1/charge_authorizations',200,{cap_usd:cap,sources:['USDC','ETH','cbBTC','wstETH']},{id:S.auth.id,onchain:'aToken approve → AI Bank 还款合约',status:'active'});closeM();toast(was?'划扣授权已更新':'划扣授权已签');if(k)_mkCKey();else render()};
+A.authRevoke=()=>{if(tokOwed()>0){toast('还有 AI Token 欠款，先还清才能撤销');return}S.auth=null;S.ckeys.forEach(k=>k.noAuth=true);logReq('DELETE','/v1/charge_authorizations',200,{},{status:'revoked'});closeM();toast('已撤销；Key 不能再自动借，续费还能用');render()};
+/* Agent 调模型：额度用完先借，暂停时不借 */
+const _call=A.callModel;A.callModel=id=>{const k=S.ckeys.find(x=>x.id===id);if(!k)return;
+  if(k.used+TK.step>k.limit&&(paused()||!S.auth)){const why=paused()?'有到期没扣完的欠款，Key 暂停自动借':'没有划扣授权，Key 不能自动借';logReq('POST','/v1/chat/completions',402,{model:'claude'},{error:paused()?'credit_paused_overdue':'charge_authorization_required'});mcpLog('aibank_credit_draw',{key:k.id.slice(0,14)+'…',amount_usd:TK.step},{error:why});toast(why+'；可以先续费');render();return}
+  const n=S.loans.length;_call(id);if(S.loans.length>n){const l=S.loans[0];mcpLog('aibank_credit_draw',{key:k.id.slice(0,14)+'…',amount_usd:TK.step,reason:'额度用完，任务还没跑完'},l.st==='funded'?{loan:l.id,status:'funded',fee_usd:l.fee,due_day:l.due}:{loan:l.id,status:'requires_approval'})}};
+/* 续费：用钱包里的 USDC 直接买额度，不算借款 */
+A.topup=id=>{const k=S.ckeys.find(x=>x.id===id);if(!k||!S.wallet)return;const c=TK.topup;if((S.wallet.bal.USDC||0)<c){toast('钱包里 USDC 不够 '+money(c));return}
+  S.wallet.bal.USDC-=c;k.limit+=c;act2('topup',`续费 AI Token ${money(c)}（钱包 USDC 付）`,c);ev('credit_key.topped_up',{text:money(c)});logReq('POST','/v1/credit_keys/'+k.id.slice(0,10)+'…/topups',200,{amount_usd:c,pay_with:'wallet_usdc'},{limit_usd:k.limit});mcpLog('aibank_topup',{key:k.id.slice(0,14)+'…',amount_usd:c},{limit_usd:k.limit});toast('续费 '+money(c)+'，不算借款');render()};
+/* 到期前自己还 */
+A.repayT=id=>{const l=S.loans.find(x=>x.id===id);if(!l||l.st!=='funded')return;const o=owe(l);if((S.wallet.bal.USDC||0)<o){toast('钱包里 USDC 不够 '+money(o));return}
+  S.wallet.bal.USDC=+(S.wallet.bal.USDC-o).toFixed(2);l.st='repaid';l.paid=o;act2('repay',`还 AI Token 借款 ${money(o)}（钱包 USDC）`,o);ev('loan.repaid',{text:money(o)});logReq('POST','/v1/loans/'+l.id+'/repay',200,{pay_with:'wallet_usdc'},{paid_usd:o,status:'repaid'});toast('已还 '+money(o));render()};
+/* 从抵押划扣：先 USDC，再按存入先后 */
+function chargeColl(usd){const parts=[];let left=usd;const order=Object.keys(S.coll).sort((a,b)=>(a==='USDC'?-1:0)-(b==='USDC'?-1:0));
+  for(const a of order){if(left<=0.005)break;const v=S.coll[a]*px(a);if(v<=0)continue;const take=Math.min(v,left),q=+(take/px(a)).toFixed(6);S.coll[a]=+(S.coll[a]-q).toFixed(6);if(S.coll[a]<=1e-6)delete S.coll[a];left-=take;parts.push(`${q} ${a}`)}
+  return{got:+(usd-left).toFixed(2),parts}}
+A.ff=()=>{S.day+=TK.term+TK.grace;let n=0;
+  for(const l of tokLoans()){if(l.st!=='funded'||S.day<l.due+TK.grace)continue;n++;const need=owe(l),capLeft=S.auth?Math.max(0,S.auth.cap-S.auth.used):0,r=chargeColl(Math.min(need,capLeft));
+    if(S.auth)S.auth.used=+(S.auth.used+r.got).toFixed(2);
+    if(r.got>=need-0.005){l.st='charged';l.paid=need;act2('charge',`到期划扣 ${money(need)}：${r.parts.join('、')}`,need);ev('loan.charged',{text:`${l.id} ${money(need)}，扣 ${r.parts.join('、')}`});logReq('POST','/v1/loans/'+l.id+'/charge',200,{source:'collateral',authorization:S.auth&&S.auth.id},{charged_usd:need,from:r.parts,status:'charged'})}
+    else{const rest=+(need-r.got).toFixed(2);l.amt=rest;l.fee=0;l.day=S.day;l.overdue=true;if(r.got>0)act2('charge',`到期划扣 ${money(r.got)}（超过授权上限，剩 ${money(rest)} 欠着）`,r.got);ev('loan.overdue',{text:`${l.id} 还欠 ${money(rest)}`});ev('credit_key.paused',{text:'有欠款，自动借暂停'});logReq('POST','/v1/loans/'+l.id+'/charge',206,{source:'collateral'},{charged_usd:r.got,remaining_usd:rest,reason:capLeft<need?'authorization_cap_reached':'collateral_insufficient'})}}
+  toast(n?`过了 ${TK.term+TK.grace} 天：${n} 笔到期，已处理`:`过了 ${TK.term+TK.grace} 天：没有到期的 AI Token 借款`);render()};
+/* 取回抵押：取回后能借额度要盖得住借款 */
+A.wdOpen=()=>{const ks=Object.keys(S.coll);if(!ks.length){toast('没有抵押可取回');return}
+  $('#modal').innerHTML=`<h3>提现：取回抵押</h3><label class="fld"><span>取回什么</span><select id="wA">${ks.map(a=>`<option>${a}</option>`).join('')}</select></label><label class="fld"><span>取回多少</span><input id="wQ" inputmode="decimal" value="${S.coll[ks[0]]}"></label><p class="why">有借款时，取回后剩下的能借额度要盖得住借款（现在借款 ${money(debt())}，其中 AI Token 应还 ${money(tokOwed())}）。</p><div class="mfoot"><button class="btn" onclick="closeM()">取消</button><button class="btn pri" onclick="act('withdraw')">取回到钱包</button></div>`;$('#mask').classList.add('on')};
+A.withdraw=()=>{const a=$('#wA').value,q=parseFloat($('#wQ').value)||0;if(!(q>0)||q>(S.coll[a]||0)+1e-9){toast('数量不对');return}
+  const keep=S.coll[a];S.coll[a]=+(keep-q).toFixed(6);const tokPrin=tokLoans().filter(l=>l.st==='funded').reduce((x,l)=>x+l.amt,0),ok=borrowCap()>=debt()-tokPrin+tokOwed()-1e-9;
+  if(!ok){S.coll[a]=keep;logReq('POST','/v1/collateral/withdraw',403,{asset:a,amount:q},{error:'would_uncover_debt',max_borrow_after_usd:+borrowCap().toFixed(2)});toast('取回后盖不住借款，钱包规则拦下了');return}
+  if(S.coll[a]<=1e-6)delete S.coll[a];S.wallet.bal[a]=+((S.wallet.bal[a]||0)+q).toFixed(6);act2('wd',`取回 ${q} ${a}`,q*px(a));ev('collateral.withdrawn',{text:`${q} ${a}`});logReq('POST','/v1/collateral/withdraw',200,{asset:a,amount:q},{collateral_value_usd:+collVal().toFixed(2)});closeM();toast(`已取回 ${q} ${a}`);render()};
+const _dep=A.deposit;A.deposit=a=>{const before=collVal();_dep(a);if(collVal()>before)act2('dep',`存入抵押 ${money(collVal()-before)}（${a}）`,collVal()-before)};
+A.inOpen=()=>{$('#modal').innerHTML=`<h3>充值</h3><button class="opt" onclick="closeM();go('coll')"><div><b>存入抵押</b><small>从钱包把 ETH、cbBTC、USDC 等存进来，换授信额度</small></div></button><button class="opt" onclick="closeM();act('faucet');act2('in','钱包领测试币 0.5 ETH、500 USDC',0);render()" ${S.wallet?'':'disabled'}><div><b>往 Agent 钱包充值</b><small>沙盒里是领测试币；正式环境是从交易所或别的钱包转进来</small></div></button>`;$('#mask').classList.add('on')};
+const _conn=A.connect;A.connect=()=>{const had=!!S.agent;_conn();if(S.agent)mcpLog('aibank_account',{},{wallet:S.wallet&&S.wallet.addr,collateral_usd:+collVal().toFixed(2),available_usd:+avail().toFixed(2),charge_authorization:S.auth?money(S.auth.cap):'没有'})};
+/* 余额页：照 Stripe 的余额页 */
+PAGES.balance=()=>{if(S.mode==='live')return`<h1>余额</h1>${liveBanner()}<section class="card"><p>正式环境的余额在「Agent 钱包」页（真实链上数据）。划扣授权和 AI Token 到期划扣要等还款合约做好，现在只在沙盒里演示。</p><button class="btn pri" onclick="go('wallet')">去 Agent 钱包</button></section>`;
+  const cv=collVal(),cap=borrowCap(),d=debt(),av=avail(),pad=Math.max(0,cv-cap),tot=Math.max(cv,1),t=S.ui.atab||'all';
+  const seg=(v,c)=>v>0?`<i style="width:${v/tot*100}%;background:${c}"></i>`:'';
+  const rows=S.acts.filter(x=>t==='all'||(t==='in'?['dep','in','topup'].includes(x.type):t==='out'?['wd','repay'].includes(x.type):t==='charge'?x.type==='charge':x.type==='draw'));
+  const nextDue=tokLoans().filter(l=>l.st==='funded').sort((a,b)=>a.due-b.due)[0];
+  return`<div style="display:flex;align-items:baseline;gap:10px"><h1 style="margin:0">余额</h1><b class="num" style="font-size:26px">${money(cv-d)}</b><span class="why" title="抵押总值减去借款中">净值</span></div>
+  <div style="display:flex;gap:8px;margin:14px 0 18px"><button class="btn" onclick="act('wdOpen')">→ 提现</button><button class="btn" onclick="act('inOpen')">+ 充值</button><button class="btn" onclick="act('authOpen')" ${S.auth||cv>0?'':'disabled'}>管理划扣授权</button></div>
+  ${S.ui.tipOff?'':`<div class="note" style="display:flex;gap:10px;align-items:center;margin:0 0 18px"><span style="flex:1">AI Token 借款到期没还，会从抵押里按市价划扣，任务不会因为欠款断掉。建 Key 时签一次划扣授权。</span>${S.auth?'':`<button class="lnk" onclick="act('authOpen')" ${cv>0?'':'disabled'}>设置划扣授权</button>`}<button class="lnk" aria-label="关闭提示" onclick="S.ui.tipOff=true;render()">✕</button></div>`}
+  <div class="g2 g21"><div><h2 style="font-size:16px">余额摘要</h2>
+   <div style="display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;background:var(--line2);margin:8px 0 6px">${seg(d,'var(--gold)')}${seg(av,'var(--brand2)')}${seg(pad,'#cfd8d2')}</div>
+   <table><tr><th>项目</th><th class="r">金额</th></tr>
+   <tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--gold);margin-right:8px"></span>借款中 <span class="lab">（AI Token 应还 ${money(tokOwed())}）</span></td><td class="r num">${money(d)}</td></tr>
+   <tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--brand2);margin-right:8px"></span>还能借</td><td class="r num">${money(av)}</td></tr>
+   <tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#cfd8d2;margin-right:8px"></span>安全垫（不借出）</td><td class="r num">${money(pad)}</td></tr>
+   <tr><td><b>抵押总值</b></td><td class="r num"><b>${money(cv)}</b></td></tr>
+   <tr><td>Agent 钱包里的 USDC / USDT</td><td class="r num">${money((S.wallet?S.wallet.bal.USDC||0:0)+S.cash.USDT)}</td></tr></table></div>
+  <div><section class="card"><h2>自动还款 <button class="lnk r" onclick="act('authOpen')" ${S.auth||cv>0?'':'disabled'} aria-label="编辑划扣授权">编辑</button></h2>
+   ${S.auth?`<div class="kv"><span>划扣授权</span><b class="num">最多 ${money(S.auth.cap)}</b></div><div class="kv"><span>已划扣</span><b class="num">${money(S.auth.used)}</b></div><div class="kv"><span>先扣</span><b>USDC，再 ETH 等</b></div>`:'<p class="why" style="margin-top:0">还没签划扣授权。建 AI Token Key 时会先签。</p>'}
+   <div class="kv"><span>最近到期</span><b>${nextDue?`第 ${nextDue.due} 天，${money(owe(nextDue))}`:'没有'}</b></div>${paused()?'<p class="note" style="color:var(--bad)">有欠款超过授权上限没扣完，Key 暂停自动借。还清或调高上限后恢复。</p>':''}
+   <div class="mfoot" style="justify-content:flex-start"><button class="btn sm" onclick="act('ff')">演示：快进 ${TK.term+TK.grace} 天</button></div><p class="why">今天是演示第 ${S.day} 天。</p></section></div></div>
+  <h2 style="font-size:16px;margin-top:22px">近期活动</h2><div class="tabs">${[['all','所有活动'],['in','充值'],['out','提现和还款'],['draw','借入'],['charge','划扣']].map(x=>`<button class="${t===x[0]?'on':''}" onclick="S.ui.atab='${x[0]}';render()">${x[1]}</button>`).join('')}</div>
+  ${rows.length?`<table><tr><th>第几天</th><th>内容</th><th class="r">金额</th></tr>${rows.map(x=>`<tr><td class="num">${x.day}</td><td>${esc(x.text)}</td><td class="r num">${money(x.amt)}</td></tr>`).join('')}</table>`:`<div class="empty" style="border:1.5px dashed var(--line);border-radius:10px;padding:28px">没有可显示的${t==='all'?'活动':'记录'}<br><small>存入抵押、续费、借入、划扣后会显示在这里。</small></div>`}`};
+
+function mcpTable(){return S.mcp.length?`<table><tr><th>从哪来</th><th>工具</th><th class="hm">参数</th><th>结果</th></tr>${S.mcp.slice(0,15).map(m=>`<tr><td><span class="tag">${m.via}</span></td><td class="mono">${m.tool}</td><td class="mono lab hm">${esc(JSON.stringify(m.args)).slice(0,70)}</td><td class="mono lab">${esc(JSON.stringify(m.result)).slice(0,90)}</td></tr>`).join('')}</table>`:`<div class="empty">${S.agent?'还没有工具调用。':'还没接入 Agent。在「接入 Agent」接上终端或 Claude 连接器后，Agent 调用的工具会记在这里。'}</div>`}
+/* 指南里点一步：进到对应页面，能直接开操作框的直接开，否则把要按的按钮闪一下并滚到眼前 */
+function guideFlash(sel){setTimeout(()=>{const el=[...document.querySelectorAll(sel)].find(e=>!e.disabled&&e.offsetParent);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.remove('gpulse');void el.offsetWidth;el.classList.add('gpulse');try{el.focus({preventScroll:true})}catch(e){}},60)}
+A.guideGo=i=>{const w=!!S.wallet,po=w&&S.wallet.policySet;
+  if(i===0){go('wallet');guideFlash(w?'.keyrow':'[onclick="act(\'mkWallet\')"]');return}
+  if(i===1){if(!w)return A.guideGo(0);go('wallet');guideFlash('[onclick="act(\'savePolicy\')"]');return}
+  if(i===2){if(!w)return A.guideGo(0);go('coll');if(collVal()<=0&&(S.wallet.bal.ETH||0)>0){A.depOpen('ETH');setTimeout(()=>{const x=$('#dAmt');x&&x.focus()},60)}else guideFlash('[onclick^="act(\'depOpen\'"]');return}
+  if(i===3){if(collVal()<=0)return A.guideGo(2);S.ui.btab='token';go('borrow');guideFlash('[onclick="act(\'mkCKey\')"]');return}
+  if(i===4){if(!po)return A.guideGo(w?1:0);go('connect');guideFlash('[onclick="act(\'connect\')"]');return}
+  if(i===5){S.ui.btab='token';go('borrow');guideFlash(S.ckeys.length?'[onclick^="act(\'callModel\'"]':'[onclick="act(\'mkCKey\')"]');return}};
+A.lgJump=gi=>{const pg=LG[gi].page;if(S.ui.page!==pg)go(pg);const n=lgNow();guideFlash(n&&n.g===gi&&!n.bad?'#page .mfoot .btn.pri, #guide .gact .btn.pri':'#page h1')};
+/* ================= 正式环境：一个入口（存款生息、Aave / Morpho 二选一、按主人规则拦截） =================
+   白名单和对话连接器（设计稿/词元贷_真实接入/对话连接器）一致，地址 2026-11-30 在链上核对过 */
+Object.assign(ARB,{ausdc:'0x724dc807b04555b71ed48a6896b6F41593b8C637',morpho:'0x6c247b1F6182318877311737BaC0844bAa518F5e'});
+const MID='0xca83d02be579485cc10945c9597a6141e772f1cf0e0aa28d09a327b6cbd8642c';   // Morpho WETH→USDC 市场，最高 86%
+const MPW=[ARB.usdc,ARB.weth,'0x282FEB10549fde52bD61A6979424Ddf18A4971A2','0x66F30587FB8D4206918deb78ecA7d5eBbafD06DA'].map(padH).join('')+padH((860000000000000000n).toString(16));
+const VAULTS=[{k:'gp',addr:'0x7c574174DA4b2be3f705c6244B4BfA0815a8B3Ed',name:'Gauntlet USDC Prime'},{k:'gc',addr:'0x7e97fa6893871A2751B5fE961978DCCb2c201E65',name:'Gauntlet USDC Core'}];
+const PN={aave:'Aave V3',morpho:'Morpho',uniswap:'Uniswap V3'};
+const ALIAS={apWM:'apW',mcol:'sup',mbor:'bor',apUM:'apP',mrep:'rep',mwd:'wd'};
+Object.assign(L.form,{bp:'best',ep:'best',earn:'5'});L.rates=null;L.cf={};L.spent=[];
+const _fresh2=fresh;fresh=function(){const s=_fresh2();s.policy.allow.uniswap=true;return s};
+NAV[0][1].splice(NAV[0][1].findIndex(x=>x[0]==='borrow')+1,0,['earn','存款生息','earn']);IC.earn='M4 18h16M6 14l4-4 3 3 5-6M15 7h3v3';
+
+/* 读链：在原来的基础上再读 aUSDC、Morpho 仓位、金库份额和授权 */
+const _lr0=liveRefresh;
+liveRefresh=async function(){await _lr0();if(!L.d||!L.on||!L.me)return;const me=L.me,b=a=>ecall(a,encC('0x70a08231',me)).then(word0),al=(t,s)=>ecall(t,encC('0xdd62ed3e',me,s)).then(word0);
+  try{const r=await Promise.all([b(ARB.ausdc),al(ARB.weth,ARB.morpho),al(ARB.usdc,ARB.morpho),ecall(ARB.morpho,encC('0x93c52062',MID,me)),ecall(ARB.morpho,encC('0x5c60e39a',MID)),...VAULTS.map(v=>b(v.addr)),...VAULTS.map(v=>al(ARB.usdc,v.addr))]);
+    const [ausdc,alWM,alUM,pos,mk]=r,vSh=r.slice(5,5+VAULTS.length),vAl=r.slice(5+VAULTS.length);
+    const mBS=word(pos,1),mCol=word(pos,2),tba=word(mk,2),tbs=word(mk,3);
+    const vAs=await Promise.all(VAULTS.map((v,i)=>vSh[i]?ecall(v.addr,encC('0x07a2d13a',vSh[i])).then(word0):Promise.resolve(0n)));
+    Object.assign(L.d,{ausdc,alWM,alUM,mBS,mCol,mDebt:mBS?(mBS*(tba+1n)+tbs+1000000n-1n)/(tbs+1000000n):0n,vSh,vAl,vAs,ext:true})}catch(e){toast('读 Morpho 失败：'+(e.message||e).slice(0,60))}
+  if(!L.rates&&!L.ratesBusy)liveRates();render()};
+const ready=()=>L.d&&L.d.ext;
+
+/* 利率：Aave 读链上，Morpho 用官方公开数据接口；只认白名单里的金库和市场编号 */
+async function liveRates(){L.ratesBusy=true;const r={dep:[],bor:[],note:''},apy=x=>Math.exp(Number(x)/1e27)-1;
+  try{const rd=await ecall(ARB.pool,encC('0x35ea6a75',ARB.usdc));r.dep.push({p:'aave',k:'aave',name:'Aave V3',apy:apy(word(rd,2))});r.bor.push({p:'aave',name:'Aave V3（抵押 WETH，最高 81%）',apy:apy(word(rd,4))})}catch(e){r.note+='Aave 利率没读到。'}
+  try{const q=`{ vaults(where:{address_in:[${VAULTS.map(v=>'"'+v.addr+'"').join(',')}],chainId_in:[42161]}){items{address state{netApy} liquidity{usd}}} markets(where:{chainId_in:[42161],loanAssetAddress_in:["${ARB.usdc}"],collateralAssetAddress_in:["${ARB.weth}"]}){items{marketId state{borrowApy liquidityAssetsUsd}}} }`;
+    const j=await(await fetch('https://api.morpho.org/graphql',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q})})).json();
+    for(const v of VAULTS){const it=((j.data||{}).vaults||{items:[]}).items.find(x=>x.address.toLowerCase()===v.addr.toLowerCase());if(it&&it.state&&it.state.netApy!=null)r.dep.push({p:'morpho',k:v.k,name:'Morpho 金库 '+v.name,apy:+it.state.netApy,liq:it.liquidity&&it.liquidity.usd})}
+    const mk=((j.data||{}).markets||{items:[]}).items.find(x=>x.marketId.toLowerCase()===MID);
+    if(mk)r.bor.push({p:'morpho',name:'Morpho WETH→USDC 市场（最高 86%）',apy:+mk.state.borrowApy,liq:+mk.state.liquidityAssetsUsd})}catch(e){r.note+='Morpho 利率没拿到，这次只比 Aave。'}
+  r.t=Date.now();L.rates=r;L.ratesBusy=false;render()}
+A.liveRates=()=>{L.rates=null;liveRates();render()};
+const pct=x=>(x*100).toFixed(2)+'%';
+function pickDep(){const r=L.rates;if(!r)return null;if(L.form.ep!=='best'){const w=r.dep.find(x=>x.k===L.form.ep);if(w&&!S.policy.allow[w.p])return{none:1,why:`主人规则没允许用 ${PN[w.p]}（在「Agent 钱包 → 规则」里改）`}}let c=r.dep.filter(x=>S.policy.allow[x.p]);if(L.form.ep!=='best')c=c.filter(x=>x.k===L.form.ep);if(!c.length)return{none:1};return c.reduce((a,b)=>b.apy>a.apy?b:a)}
+function pickBor(){const r=L.rates;if(!r)return null;if(L.form.bp!=='best'&&!S.policy.allow[L.form.bp])return{none:1,why:`主人规则没允许用 ${PN[L.form.bp]}（在「Agent 钱包 → 规则」里改）`};let c=r.bor.filter(x=>S.policy.allow[x.p]&&(x.liq==null||x.liq>=1000));if(L.form.bp!=='best')c=c.filter(x=>x.p===L.form.bp);if(!c.length)return{none:1};return c.reduce((a,b)=>b.apy<a.apy?b:a)}
+function whyPick(pk,list,dep){if(!pk||pk.none)return'';const o=list.filter(x=>x!==pk).map(x=>`${x.name} ${pct(x.apy)}${S.policy.allow[x.p]?'':'（主人规则没允许）'}`);
+  return`选 <b>${pk.name}</b>：年化 ${pct(pk.apy)}${o.length?'；对比 '+o.join('，'):''}。${dep?'收益更高':'借款利率更低'}${(dep?L.form.ep:L.form.bp)!=='best'?'（你指定的）':''}。`}
+
+/* 主人规则：和沙盒同一套（Agent 钱包 → 规则），每笔会动钱的操作前检查 */
+const spKey=()=>lgKey()+'-spent';
+function spLoad(){try{L.spent=JSON.parse(localStorage.getItem(spKey())||'[]')}catch(e){L.spent=[]}L.spFor=L.me}
+function spSave(){try{localStorage.setItem(spKey(),JSON.stringify(L.spent))}catch(e){}}
+function spent24(){if(L.me&&L.spFor!==L.me)spLoad();const t=Date.now()-864e5;return L.spent.filter(x=>x.t>t).reduce((a,x)=>a+x.usd,0)}
+function ruleCheck(proto,usd){const p=S.policy;if(!p.allow[proto])return`主人规则没允许用 ${PN[proto]}（在「Agent 钱包 → 规则」里改）`;
+  if(usd>p.per)return`这笔 $${usd} 超过主人定的单笔上限 $${p.per}`;const u=spent24();if(u+usd>p.day)return`过去 24 小时已用 $${u.toFixed(2)}，再加这笔 $${usd} 会超过每天上限 $${p.day}`;return null}
+function guardNext(flow,proto,usd,n){if(!n||typeof n[2]!=='function')return n;const e=ruleCheck(proto,usd);if(e)return['bad',e];if(usd>S.policy.ask&&!L.cf[flow])return['cf',n[1],n[2],n[0]];return n}
+function recSpent(k){const m={bor:+L.form.borrow,swap:+L.form.swap,dep:+L.form.earn};if(m[k]){if(L.me&&L.spFor!==L.me)spLoad();L.spent.push({t:Date.now(),usd:m[k]});spSave()}}
+
+/* 借款：Aave 或 Morpho（best 选利率低、可借流动性够的） */
+borrowNext=function(){const d=L.d;if(!ready())return null;let amt,bor;try{amt=toU(L.form.eth,18);bor=toU(L.form.borrow,6)}catch(e){return['bad','金额格式不对']}
+  if(amt<=0n||Number(L.form.eth)>LIM.eth)return['bad','抵押 ETH 要大于 0、不超过 '+LIM.eth];if(bor<=0n||Number(L.form.borrow)>LIM.usdc)return['bad','借款要大于 0、不超过 '+LIM.usdc+' USDC'];
+  if(d.debt>0n)return['done','已经在 Aave 借到 '+fx(d.debt,6)+' USDC。还款在下面。'];if(d.mBS>0n)return['done','已经在 Morpho 借到 '+fx(d.mDebt,6)+' USDC。还款在下面。'];
+  const pk=pickBor();if(!pk)return['wait','读取利率中…'];if(pk.none)return['bad',pk.why||'按主人规则和白名单，没有能用的借款协议'];
+  const m=pk.p==='morpho',n=(()=>{const col=m?d.mCol:d.aweth;
+    if(col<amt-1n){if(d.weth<amt){if(d.eth<amt-d.weth)return['bad','钱包里 ETH 不够'];return['wrap','把 '+fx(amt-d.weth,18,6)+' ETH 换成 WETH'+(d.weth>0n?'（钱包里已有 '+fx(d.weth,18,6)+'，凑够 '+L.form.eth+'）':''),()=>liveTx('ETH 换 WETH',ARB.weth,'0xd0e30db0',amt-d.weth)]}
+      if(m){if(d.alWM<amt)return['apWM','授权 '+L.form.eth+' WETH 给 Morpho',()=>liveTx('授权 WETH 给 Morpho',ARB.weth,encC('0x095ea7b3',ARB.morpho,amt))];
+        return['mcol','把 '+L.form.eth+' WETH 存进 Morpho 当抵押',()=>liveTx('存入 Morpho 当抵押',ARB.morpho,'0x238d6579'+MPW+padH(amt.toString(16))+padH(L.me)+padH('100')+padH('0'),0n,'collateral.deposited')]}
+      if(d.alWP<amt)return['apW','授权 '+L.form.eth+' WETH 给 Aave',()=>liveTx('授权 WETH 给 Aave',ARB.weth,encC('0x095ea7b3',ARB.pool,amt))];
+      return['sup','把 '+L.form.eth+' WETH 存进 Aave 当抵押',()=>liveTx('存入 Aave 当抵押',ARB.pool,encC('0x617ba037',ARB.weth,amt,L.me,0),0n,'collateral.deposited')]}
+    if(m)return['mbor','在 Morpho 借 '+L.form.borrow+' USDC',()=>liveTx('在 Morpho 借 USDC',ARB.morpho,'0x50d8cd4b'+MPW+padH(bor.toString(16))+padH('0')+padH(L.me)+padH(L.me),0n,'loan.funded')];
+    return['bor','在 Aave 借 '+L.form.borrow+' USDC（浮动利率）',()=>liveTx('在 Aave 借 USDC',ARB.pool,encC('0xa415bcad',ARB.usdc,bor,2,0,L.me),0n,'loan.funded')]})();
+  return guardNext('borrow',pk.p,Number(L.form.borrow),n)};
+/* 还款：哪边有借款或抵押就还哪边 */
+repayNext=function(){const d=L.d;if(!ready())return null;
+  if(d.debt>0n||d.aweth>0n){if(d.debt>0n){const need=d.debt+d.debt/10000n+10n;if(d.usdc<d.debt)return['bad','钱包里的 USDC 不够还 '+fx(d.debt,6)];
+      if(d.alUP<need)return['apP','授权刚好够还的 '+fx(need,6)+' USDC 给 Aave',()=>liveTx('授权 USDC 给 Aave（还款）',ARB.usdc,encC('0x095ea7b3',ARB.pool,need))];
+      return['rep','还清 Aave 借款 '+fx(d.debt,6)+' USDC',()=>liveTx('还清 Aave 借款',ARB.pool,encC('0x573ade81',ARB.usdc,MAXU,2,L.me),0n,'loan.repaid')]}
+    return['wd','从 Aave 取回全部抵押（'+fx(d.aweth,18,6)+' WETH）',()=>liveTx('从 Aave 取回抵押',ARB.pool,encC('0x69328dec',ARB.weth,MAXU,L.me))]}
+  if(d.mBS>0n||d.mCol>0n){if(d.mBS>0n){const need=d.mDebt+d.mDebt/1000n+10n;if(d.usdc<d.mDebt)return['bad','钱包里的 USDC 不够还 '+fx(d.mDebt,6)];
+      if(d.alUM<need)return['apUM','授权 '+fx(need,6)+' USDC 给 Morpho（含一点利息余量）',()=>liveTx('授权 USDC 给 Morpho（还款）',ARB.usdc,encC('0x095ea7b3',ARB.morpho,need))];
+      return['mrep','还清 Morpho 借款 '+fx(d.mDebt,6)+' USDC',()=>liveTx('还清 Morpho 借款',ARB.morpho,'0x20b76e81'+MPW+padH('0')+padH(d.mBS.toString(16))+padH(L.me)+padH('120')+padH('0'),0n,'loan.repaid')]}
+    return['mwd','从 Morpho 取回全部抵押（'+fx(d.mCol,18,6)+' WETH）',()=>liveTx('从 Morpho 取回抵押',ARB.morpho,'0x8720316d'+MPW+padH(d.mCol.toString(16))+padH(L.me)+padH(L.me))]}
+  if(d.weth>0n&&L.did.has('wd'))return['unw','把 '+fx(d.weth,18,6)+' WETH 换回 ETH',()=>liveTx('WETH 换回 ETH',ARB.weth,encC('0x2e1a7d4d',d.weth))];
+  return['done','没有借款，也没有留在 Aave、Morpho 的抵押。']};
+const _sw0=swapNext;swapNext=function(){if(L.did.has('swap')&&S.ui.page==='trade'&&!L.swapAgain)return['done','这一笔已经换好了（见「链上记录」）。<button class="lnk" style="display:inline;margin:0 0 0 6px" onclick="act(\'liveAgain\',\'swap\')">再换一笔</button>'];return guardNext('swap','uniswap',Number(L.form.swap),_sw0())};
+A.liveAgain=k=>{if(k==='swap')L.swapAgain=true;else L.did.delete(k);L.cf={};lgSave();render()};
+/* 存款生息 */
+function earnNext(){const d=L.d;if(!ready())return null;let amt;try{amt=toU(L.form.earn,6)}catch(e){return['bad','金额格式不对']}
+  if(amt<=0n||Number(L.form.earn)>LIM.usdc)return['bad','要大于 0、不超过 '+LIM.usdc+' USDC'];if(d.usdc<amt)return['bad','钱包里 USDC 不够（有 '+fx(d.usdc,6)+'）'];
+  if(L.did.has('dep'))return['done','这一笔已经存进去了（见「我的存款」）。<button class="lnk" style="display:inline;margin:0 0 0 6px" onclick="act(\'liveAgain\',\'dep\')">再存一笔</button>'];
+  const pk=pickDep();if(!pk)return['wait','读取利率中…'];if(pk.none)return['bad',pk.why||'按主人规则和白名单，没有能用的存款协议'];
+  let n;if(pk.p==='aave')n=d.alUP<amt?['apE','授权 '+L.form.earn+' USDC 给 Aave',()=>liveTx('授权 USDC 给 Aave（存款）',ARB.usdc,encC('0x095ea7b3',ARB.pool,amt))]:['dep','把 '+L.form.earn+' USDC 存进 Aave V3',()=>liveTx('存入 Aave（USDC）',ARB.pool,encC('0x617ba037',ARB.usdc,amt,L.me,0))];
+  else{const i=VAULTS.findIndex(v=>v.k===pk.k),v=VAULTS[i];n=d.vAl[i]<amt?['apE','授权 '+L.form.earn+' USDC 给金库 '+v.name,()=>liveTx('授权 USDC 给 Morpho 金库',ARB.usdc,encC('0x095ea7b3',v.addr,amt))]:['dep','把 '+L.form.earn+' USDC 存进 Morpho 金库 '+v.name,()=>liveTx('存入 Morpho 金库 '+v.name,v.addr,encC('0x6e553f65',amt,L.me))]}
+  return guardNext('earn',pk.p,Number(L.form.earn),n)}
+function withdrawNext(which){const d=L.d;if(!ready())return null;
+  if((which==null||which==='aave')&&d.ausdc>0n)return['wde','从 Aave 取回全部（约 '+fx(d.ausdc,6)+' USDC）',()=>liveTx('从 Aave 取回 USDC',ARB.pool,encC('0x69328dec',ARB.usdc,MAXU,L.me))];
+  for(let i=0;i<VAULTS.length;i++){const v=VAULTS[i];if((which==null||which===v.k)&&d.vSh[i]>0n)return['wde','从金库 '+v.name+' 取回全部（约 '+fx(d.vAs[i],6)+' USDC）',()=>liveTx('从 Morpho 金库取回',v.addr,encC('0xba087652',d.vSh[i],L.me,L.me))]}
+  return['done','没有存款要取回']}
+A.liveWithdraw=async k=>{if(L.busy||L.lock)return;const n=withdrawNext(k);if(!n||typeof n[2]!=='function')return;L.lock=true;render();try{if(await n[2]()){L.did.add('wde');lgSave()}}finally{L.lock=false;render()}};
+A.liveDo=async k=>{if(L.busy||L.lock)return;const n=(k==='borrow'?borrowNext:k==='repay'?repayNext:k==='earn'?earnNext:swapNext)();if(k==='swap'&&n&&n[0]==='swap')L.swapAgain=false;if(!n||typeof n[2]!=='function'||n[0]==='cf'&&!L.cf[k])return;
+  L.lock=true;render();try{const ok=await n[2]();if(ok){const kk=ALIAS[n[0]]||n[0];L.did.add(kk);recSpent(kk);lgSave()}}finally{L.lock=false;render()}};
+A.liveCf=([k,v])=>{L.cf[k]=v;render()};
+/* 按钮框：超过确认线时先勾选 */
+const _sb0=stepBox;stepBox=function(kind,n){if(n&&n[0]==='wait')return`<p class="note">${n[1]}</p>`;if(n&&n[0]==='cf')return`<label class="chk" style="margin:10px 0 0;color:#7a5200"><input type="checkbox" ${L.cf[kind]?'checked':''} onchange="act('liveCf',['${kind}',this.checked])"> 这笔超过主人定的确认线 $${S.policy.ask}，我确认要做</label><div class="mfoot" style="justify-content:flex-start;align-items:center"><button class="btn pri" disabled>下一步：${n[1]}</button><span class="why">先勾选上面的确认</span></div>`;return _sb0(kind,n)};
+const rulesLine=()=>{const p=S.policy;return`<p class="why" style="margin:8px 0 0">主人规则：单笔 $${p.per}、每天 $${p.day}（过去 24 小时已用 $${spent24().toFixed(2)}）、超过 $${p.ask} 要确认、允许 ${Object.keys(PN).filter(k=>p.allow[k]).map(k=>PN[k]).join('、')||'无'}。<button class="lnk" style="display:inline;margin:0" onclick="go('wallet')">改规则</button></p>`};
+
+/* 页面 */
+const livePos2=()=>{const d=L.d;return`<div class="kpis"><div><span class="lab">Aave 抵押 / 借款</span><b>${fx(d.aweth,18,4)} / ${fx(d.debt,6,2)}</b></div><div><span class="lab">Morpho 抵押 / 借款</span><b>${ready()?fx(d.mCol,18,4)+' / '+fx(d.mDebt,6,2):'…'}</b></div><div><span class="lab">Aave 还能借</span><b>$${fx(d.av,8,2)}</b></div><div><span class="lab">Aave 健康度</span><b>${d.dbt>0n?fx(d.hf,18,2):'—'}</b></div></div>`};
+const rateRows=(list,pk,dep)=>list.length?`<table><tr><th>协议</th><th class="r">年化</th><th class="r hm">可用流动性</th><th></th></tr>${list.map(x=>`<tr><td>${x.name}</td><td class="r num">${pct(x.apy)}</td><td class="r num hm">${x.liq!=null?'$'+Math.round(x.liq).toLocaleString('en-US'):'—'}</td><td class="r">${!S.policy.allow[x.p]?'<span class="tag b">规则没允许</span>':x===pk?`<span class="tag g">${dep?'收益最高':'利率最低'}</span>`:''}</td></tr>`).join('')}</table>`:'<div class="empty">读取利率中…</div>';
+const _pBorrow1=PAGES.borrow;
+PAGES.borrow=()=>{if(S.mode!=='live')return _pBorrow1();const g=liveGate();let h=`<h1>授信和借款</h1>`+liveBanner();if(g)return h+g;if(!ready())return h+'<section class="card"><div class="empty">读取链上数据…</div></section>';
+  const pk=pickBor(),r=L.rates;
+  return h+livePos2()+`<div class="g2"><section class="card"><h2>抵押 ETH，借 USDC <span class="tag">Aave / Morpho</span> <button class="lnk r" onclick="act('liveRates')">刷新利率</button></h2>
+   ${rateRows(r?r.bor:[],pk,false)}${r&&r.note?`<p class="why">${r.note}</p>`:''}${pk&&!pk.none?`<p class="note" style="margin:8px 0">${whyPick(pk,r.bor,false)}</p>`:''}
+   <label class="fld"><span>从哪借</span><select onchange="act('liveForm',['bp',this.value]);render()">${[['best','自动：利率最低'],['aave','Aave V3'],['morpho','Morpho']].map(o=>`<option value="${o[0]}" ${L.form.bp===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>
+   <label class="fld"><span>抵押多少 ETH</span><input inputmode="decimal" value="${L.form.eth}" oninput="act('liveForm',['eth',this.value])" onchange="render()"></label>
+   <label class="fld"><span>借多少 USDC</span><input inputmode="decimal" value="${L.form.borrow}" oninput="act('liveForm',['borrow',this.value])" onchange="render()"></label>
+   ${stepBox('borrow',borrowNext())}${rulesLine()}<p class="why">Aave 在 Arbitrum 上 USDC 不能当抵押，所以用 ETH。Morpho 只用白名单里这一个 WETH→USDC 市场（编号 ${MID.slice(0,10)}…）。</p></section>
+  <section class="card"><h2>还款，取回抵押</h2><p class="why" style="margin-top:0">只授权刚好够还的金额 → 还清 → 取回抵押 → WETH 换回 ETH。Aave、Morpho 哪边有仓位就还哪边。</p>${stepBox('repay',repayNext())}</section></div>`};
+PAGES.earn=()=>{if(S.mode!=='live')return`<h1>存款生息</h1><p class="lede">把闲置的 USDC 存进收益最高的借贷协议。AI Bank 比较 Aave 和白名单里的 Morpho 金库，选一个并说明原因；超出主人规则的直接拒绝。</p>
+   <section class="card"><h2>沙盒里不演示存款</h2><p>存款收益来自真实的借贷市场。点顶部「上线你的业务」切到正式环境，这里会显示 Aave 和 Morpho 的实时年化，并能真的存入、取回。</p><button class="btn pri" onclick="act('mode')">切到正式环境</button></section>`;
+  const g=liveGate();let h=`<h1>存款生息</h1>`+liveBanner();if(g)return h+g;if(!ready())return h+'<section class="card"><div class="empty">读取链上数据…</div></section>';
+  const d=L.d,pk=pickDep(),r=L.rates,pos=[['aave','Aave V3',d.ausdc]].concat(VAULTS.map((v,i)=>[v.k,'Morpho 金库 '+v.name,d.vAs[i]])).filter(x=>x[2]>0n);
+  return h+`<div class="g2"><section class="card"><h2>存 USDC <span class="tag">Aave / Morpho</span> <button class="lnk r" onclick="act('liveRates')">刷新利率</button></h2>
+   ${rateRows(r?r.dep:[],pk,true)}${r&&r.note?`<p class="why">${r.note}</p>`:''}${pk&&!pk.none?`<p class="note" style="margin:8px 0">${whyPick(pk,r.dep,true)}</p>`:''}
+   <label class="fld"><span>存到哪</span><select onchange="act('liveForm',['ep',this.value]);render()">${[['best','自动：收益最高'],['aave','Aave V3']].concat(VAULTS.map(v=>[v.k,'Morpho 金库 '+v.name])).map(o=>`<option value="${o[0]}" ${L.form.ep===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>
+   <label class="fld"><span>存多少 USDC（钱包里有 ${fx(d.usdc,6)}）</span><input inputmode="decimal" value="${L.form.earn}" oninput="act('liveForm',['earn',this.value])" onchange="render()"></label>
+   ${stepBox('earn',earnNext())}${rulesLine()}<p class="why">利率来源：Aave 从链上读，Morpho 用官方公开数据接口；只认白名单里的两个 Gauntlet 金库。「Steakhouse High Yield」名字写着高收益，风险偏高，没放进白名单。</p></section>
+  <section class="card"><h2>我的存款</h2>${pos.length?`<table>${pos.map(x=>`<tr><td>${x[1]}</td><td class="r num">${fx(x[2],6)} USDC</td><td class="r"><button class="btn sm" ${L.busy||L.lock?'disabled':''} onclick="act('liveWithdraw','${x[0]}')">取回全部</button></td></tr>`).join('')}</table>`:'<div class="empty">还没有存款。</div>'}
+   <p class="why">取回不受主人规则限制（只会降低风险），在钱包里确认即可。</p></section></div>`};
+const _pWallet1=PAGES.wallet;
+PAGES.wallet=()=>{const h=_pWallet1();if(S.mode!=='live'||!L.d)return h;const p=S.policy;
+  return h+`<section class="card" style="margin-top:16px"><h2>主人规则 <span class="tag g">正式环境也生效</span></h2><p class="why" style="margin-top:0">每笔会动钱的操作（借款、兑换、存款）前都会检查；取回和还款不受限。和沙盒是同一套规则。</p>
+   <div class="g3"><label class="fld"><span>单笔最多（美元）</span><input id="lpPer" inputmode="decimal" value="${p.per}"></label><label class="fld"><span>24 小时最多（美元）</span><input id="lpDay" inputmode="decimal" value="${p.day}"></label><label class="fld"><span>超过多少要确认（美元）</span><input id="lpAsk" inputmode="decimal" value="${p.ask}"></label></div>
+   <div class="lab">允许的协议</div>${Object.keys(PN).map(k=>`<label class="chk"><input type="checkbox" id="lpa_${k}" ${p.allow[k]?'checked':''}> ${PN[k]}</label>`).join('')}
+   <div class="mfoot" style="justify-content:flex-start;align-items:center"><button class="btn pri" onclick="act('liveSavePolicy')">保存规则</button><span class="why">过去 24 小时已用 $${spent24().toFixed(2)}</span></div></section>`};
+A.liveSavePolicy=()=>{const n=id=>parseFloat($(id).value),p=S.policy,per=n('#lpPer'),day=n('#lpDay'),ask=n('#lpAsk');
+  if(!(per>0)||!(day>0)||!(ask>=0)){toast('数字不对');return}if(per>day){toast('单笔不能超过每天上限');return}
+  p.per=per;p.day=day;p.ask=ask;Object.keys(PN).forEach(k=>p.allow[k]=$('#lpa_'+k).checked);L.cf={};ev('policy.updated',{text:`单笔 ${money(per)}，每天 ${money(day)}，超过 ${money(ask)} 要确认`});toast('规则已保存');render()};
+
+/* 正式环境指南：借款和还款支持 Morpho，加「存 USDC 生息」 */
+LG[1].t='抵押 ETH，借 USDC';LG[1].tag='Aave / Morpho';LG[1].items=[['wrap','ETH 换成 WETH'],['apW','授权 WETH'],['sup','存抵押'],['bor','借出 USDC']];
+LG[3].tag='Aave / Morpho';
+LG.splice(4,0,{k:'earn',t:'存 USDC 生息',tag:'收益最高的',items:[['apE','授权 USDC'],['dep','存入'],['wde','取回']],page:'earn',skip:1});
+lgNow=function(){const d=L.d;
+  if(L.me&&L.loadedFor!==L.me)lgLoad();
+  if(!L.me)return{g:0,k:'conn',txt:'连接钱包',run:()=>liveConnect()};
+  if(!L.on)return{g:0,k:'net',txt:'切到 Arbitrum',run:()=>liveSwitch()};
+  if(!ready())return{g:0,k:'net',txt:'读取链上数据…'};
+  if((d.debt>0n||d.mBS>0n)&&!L.did.has('bor')){L.did.add('bor');lgSave()}  // 链上有借款 = 已借过，刷新后也不会让你再借
+  const pick=(g,n)=>!n||n[0]==='done'?null:n[0]==='wait'?{g,k:'',txt:n[1]}:n[0]==='cf'?{g,k:ALIAS[n[3]]||n[3],txt:'这笔超过确认线，先在页面上勾选「我确认」',bad:true}:{g,k:ALIAS[n[0]]||n[0],txt:n[1],run:n[2],bad:n[0]==='bad'};
+  let x;
+  if(!L.did.has('bor')&&!L.did.has('rep')&&d.debt===0n&&d.mBS===0n&&(x=pick(1,borrowNext())))return x;
+  if(!L.did.has('swap')&&!L.skip.has('swap')&&(x=pick(2,swapNext())))return x;
+  if((d.debt>0n||d.aweth>0n||d.mBS>0n||d.mCol>0n||(d.weth>0n&&L.did.has('wd')))&&(x=pick(3,repayNext())))return x;
+  if(!L.skip.has('earn')){if(!L.did.has('dep')){if(x=pick(4,earnNext()))return x}else if(!L.did.has('wde')){if(x=pick(4,withdrawNext()))return x}}
+  if(!L.skip.has('clean')){if(d.alUP>0n)return{g:5,k:'rvP',txt:'撤销给 Aave 的 '+fx(d.alUP,6)+' USDC 授权',run:()=>liveTx('撤销 USDC 授权（Aave）',ARB.usdc,encC('0x095ea7b3',ARB.pool,0))};
+    if(d.alUR>0n)return{g:5,k:'rvR',txt:'撤销给 Uniswap 的 '+fx(d.alUR,6)+' USDC 授权',run:()=>liveTx('撤销 USDC 授权（Uniswap）',ARB.usdc,encC('0x095ea7b3',ARB.router,0))}}
+  return null};
+A.lgGo=async()=>{const n=lgNow();if(!n||!n.run||n.bad||L.busy||L.lock)return;L.lock=true;try{if(S.ui.page!==LG[n.g].page)go(LG[n.g].page);const ok=await n.run();if(ok){L.did.add(n.k);recSpent(n.k);lgSave()}}finally{L.lock=false;render()}};
+
+/* 接入 Agent → 对话框：换成真实连接器 */
+const _pConnect1=PAGES.connect;
+PAGES.connect=()=>{if(S.ui.ctab!=='chat')return _pConnect1();const t=S.ui.ctab;
+  const bub=(who,txt)=>`<div style="display:flex;gap:8px;margin:8px 0;${who==='u'?'justify-content:flex-end':''}"><div style="max-width:86%;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.6;${who==='u'?'background:var(--brand);color:#fff':'background:#f1f4f0'}">${txt}</div></div>`;
+  return`<h1>接入 Agent</h1><p class="lede">两种接法，接上以后 Agent 都能查额度、借款、存款、交易、还款。</p>
+  <div class="tabs"><button class="${t==='term'?'on':''}" onclick="S.ui.ctab='term';render()">终端（Claude Code、Codex、Cursor）</button><button class="${t==='chat'?'on':''}" onclick="S.ui.ctab='chat';render()">对话框（Claude、ChatGPT）</button></div>
+  <div class="g2"><section class="card"><h2>真实连接器 aibank-live <span class="tag g">已能用</span></h2>
+   <p class="why" style="margin-top:0">说一句话，它按顺序做：比较利率选协议 → 只用白名单里的合约 → 查主人规则 → 讲清要发哪几笔 → 你确认（Agent 小钱包在本机签，或在浏览器钱包里签） → 按链上回执汇报。</p>
+   <div class="lab">在电脑的终端里运行（同时装进 Claude 桌面版和 Claude Code）</div>${dCP(INSTALL_CMD,'安装命令')}
+   <p class="why">装完完全退出 Claude 再打开。签名页和规则页只在本机打开：http://localhost:8844/sign、http://localhost:8844/rules。还没有远程地址，要在自己电脑上装。</p>
+   <h2 style="margin-top:18px">工具</h2><table>${[['aibank_live_status','读余额、Aave 和 Morpho 的存款、抵押、借款、授权','只读'],['aibank_live_rates','比较 Aave、Morpho 的实时存款和借款利率','只读'],['aibank_live_rules','读主人规则和 24 小时已用','只读'],['aibank_live_prepare','一个入口：选协议、审查、查规则、生成签名链接','不发交易'],['aibank_live_result','按链上回执查结果、跨链到账、现在的仓位','只读'],['aibank_live_agent_wallet','看或新建 Agent 小钱包（私钥存在 macOS 钥匙串）','新建要你同意'],['aibank_live_execute','你在对话里确认后，用 Agent 钱包在本机签名发出','会花钱']].map(x=>`<tr><td class="mono">${x[0]}</td><td>${x[1]}</td><td class="lab">${x[2]}</td></tr>`).join('')}</table>
+   <h2 style="margin-top:18px">能做的事</h2><table>${[['存款生息','存进收益最高的（Aave 或 Morpho 金库），取回'],['借款','抵押 ETH 借 USDC，选利率低的（Aave 或 Morpho）；还清取回'],['兑换','Uniswap 用 USDC 买 ETH，少 1% 以上不成交'],['跨链进来','把 Base、Optimism 上的 USDC 经 Across 跨到 Arbitrum'],['送到 Agent 钱包','经 Circle 官方跨链把 USDC 送到 Base 上的 Coinbase 等 Agent 钱包'],['撤销授权','撤销给 Aave、Uniswap 的 USDC 授权']].map(x=>`<tr><td><b>${x[0]}</b></td><td>${x[1]}</td></tr>`).join('')}</table>
+   <p class="why">只做存款、借贷、兑换、跨链，不做合约交易。演示上限：单笔 20 USDC、抵押 0.05 ETH。</p></section>
+  <section class="card"><h2>在对话里是这样的</h2>
+   ${bub('u','把 5 USDC 存进收益最高的借贷协议')}
+   ${bub('a','<span class="mono" style="font-size:11.5px;color:var(--muted)">调用 aibank_live_prepare · deposit · protocol=best</span><br>选 <b>Morpho 金库 Gauntlet USDC Prime</b>：年化 5.49%；对比 Aave V3 4.49%，Gauntlet USDC Core 5.19%。<br>在你的规则内（单笔 $20），不用额外确认。在装了钱包插件的浏览器里打开：<br><span class="mono">http://localhost:8844/sign?id=r_…</span><br>两步：授权 5 USDC 给金库 → 存入。')}
+   ${bub('u','签完了')}
+   ${bub('a','<span class="mono" style="font-size:11.5px;color:var(--muted)">调用 aibank_live_result</span><br>两笔都已上链成功。你在 Gauntlet USDC Prime 里有 4.999999 USDC 的存款。')}
+   ${bub('u','再用 Uniswap 换 10 USDC 的 ETH')}
+   ${bub('a','没做：主人规则没允许用 Uniswap V3。要改的话，在本机规则页 http://localhost:8844/rules 里勾上 Uniswap。')}
+   <p class="note">示例里的数字来自 2026-11-30 在复制的 Arbitrum 主网上的测试，见 设计稿/词元贷_真实接入/对话连接器/README.md。</p>
+   <div class="mfoot" style="justify-content:flex-start"><button class="btn" onclick="act('connect')" ${S.wallet&&S.wallet.policySet?'':'disabled'}>${S.agent?'沙盒：已接入，再跑一次测试':'沙盒：接入并跑一次测试'}</button></div></section></div>`};
+
+/* ================= 开发文档（照 Stripe 文档的结构：左目录、正文、右侧本页导航） ================= */
+const dT=(h,rows)=>`<div class="dtbl"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const dS=items=>`<ol class="dsteps">${items.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+const dN=(t,b,k)=>`<div class="dnote ${k||''}"><b>${t}</b><div>${b}</div></div>`;
+const dC=s=>`<pre class="code">${s}</pre>`;
+const dL=(id,t)=>`<button class="lnk dl" onclick="docGo('${id}')">${t}</button>`;
+const dM=s=>`<code class="dc">${s}</code>`;
+const INSTALL_URL=(()=>{try{const h=location.href;if(!/^https?:/.test(h))return'https://<发布地址>/install.sh';return/开发者平台Demo/.test(decodeURIComponent(location.pathname))?new URL('词元贷_发布/site/install.sh',h).href:new URL('install.sh',h).href}catch(e){return'https://<发布地址>/install.sh'}})();
+const INSTALL_CMD='curl -fsSL '+INSTALL_URL+' | sh';
+const CPT=[];
+const dCP=(s,what)=>{const i=CPT.push(s)-1;return`<div class="cpw"><pre class="code">${esc(s)}</pre><button class="cpb" type="button" title="复制" aria-label="复制${what||'命令'}" onclick="cpKey(this,CPT[${i}],'${what||'命令'}')">${CPI}</button></div>`};
+const DOCS=[
+ {g:'开始使用',id:'overview',real:2,t:'概览',sub:'AI Bank 是给 Agent 的授信层：Agent 钱不够时，在主人定的规则内自动借到、用掉、还上。',body:`
+<p>你的 Agent 跑任务时会花钱：调用模型要 token，链上交易要 USDC。钱用完，任务就停。AI Bank 让 Agent 用主人存进来的抵押换一条授信额度，钱不够时按规则自动借一笔，任务接着跑；到期没还，从抵押里按市价划扣。</p>
+<p>你只接 AI Bank 一个入口。借币走 Aave、Morpho，兑换走 Uniswap 等底层协议，借模型额度由 AI Bank 自己出钱；额度、规则、确认、还款都在这里管。</p>
+${dN('如果你是新用户',`<ul><li><b>先在沙盒里跑通：</b>照 ${dL('install','安装')} 装好，再照 ${dL('quickstart','快速开始')} 走一遍，全程用测试资产，不动真钱。</li><li><b>弄清楚密钥：</b>${dL('keys','API 密钥')} 讲了每种密钥放在哪、给谁用。Agent 不拿你的私钥。</li><li><b>准备上线时：</b>看 ${dL('golive','上线检查清单')}。</li></ul>`)}
+<h2>核心概念</h2>
+${dT(['概念','说明','在哪里管'],[
+ ['Agent 钱包','Agent 签名、抵押、收款、还款用的钱包。必须有一个。可以用 AI Bank 智能合约钱包，也可以接 Coinbase、Privy、MetaMask 的 Agent 钱包。',dL('wallet','Agent 钱包')],
+ ['抵押','主人存进来的资产（ETH、cbBTC、USDC 等），决定能借多少。','抵押页'],
+ ['授信额度','按抵押市值和底层协议的最高借款比例算，再留 20% 安全垫。Agent 只能在额度内借。',dL('credit','抵押和授信额度')],
+ ['主人规则','单笔上限、每天上限、超过多少要主人确认、能用哪些协议。写进钱包合约，Agent 改不了。',dL('rules','主人规则和审批')],
+ ['AI Token Key','一把带额度的 API Key。Agent 用它调模型，额度用完自动借。',dL('token','AI Token 借款')],
+ ['划扣授权','主人签一次：借款到期没还，按授权上限从抵押里划扣。',dL('charge','到期划扣')]])}
+<h2>两个场景</h2>
+${dT(['场景','Agent 拿到什么','钱从哪来','怎么还'],[
+ ['借 AI Token','一把带额度的 API Key，额度用完自动续上','AI Bank 自营','到期前用 USDC 还；没还就从抵押里划扣'],
+ ['借 USDC 去链上交易','钱包里的 USDC','Aave、Morpho（挑利率低的）','随时还；抵押跌到清算线由底层协议清算']])}
+<h2>我们不做什么</h2>
+<ul><li>不托管私钥。签名在你的钱包或钱包服务商那里完成。</li><li>不做合约（杠杆）交易。</li><li>不是协议聚合器：聚合只是手段，我们提供的是授信。</li></ul>`},
+ {g:'开始使用',id:'install',real:1,t:'安装',sub:'一条命令，把 AI Bank 装进 Claude 桌面版、Claude Code 和终端。大约 2 分钟。',body:`
+${dN('开始前',`<ul><li>一台 Mac（Agent 小钱包的私钥存在 macOS 钥匙串里）。</li><li>Claude 桌面版或 Claude Code，有一个就行；只用终端也可以。</li><li>要操作真实资产时，再准备一个装了钱包插件（MetaMask、Rabby 等）的浏览器，和 Arbitrum One 上的几 USDC、约 0.002 ETH。</li></ul>`)}
+<h2>1. 运行安装命令</h2>
+${dS(['打开「终端」：按 ⌘ 空格，输入「终端」或 Terminal，回车。','复制下面这条命令，粘贴进终端，按回车。'])}
+${dCP(INSTALL_CMD,'安装命令')}
+<p><b>做完应该看到：</b></p>
+${dC(`AI Bank 安装 v2026.11.30
+✓ Python：/usr/bin/python3
+✓ 文件放在 /Users/你/.aibank
+✓ 命令 aibank 已加进 PATH（新开的终端窗口里生效）
+✓ 两个连接器已装进：Claude 桌面版（重启 Claude 后生效）、Claude Code（新开的 claude 会话里生效）
+
+装好了。`)}
+${dT(['安装命令做了什么','在哪里'],[
+ ['放连接器和终端命令',dM('~/.aibank')],
+ ['把 '+dM('aibank')+' 命令加进 PATH',dM('~/.zshrc')+' 末尾加一行'],
+ ['在 Claude 桌面版加两个连接器',dM('claude_desktop_config.json')+'，原文件备份成 '+dM('.bak-aibank')],
+ ['在 Claude Code 加两个连接器','用户级，所有项目都能用'],
+ ['<b>不做</b>','不建钱包、不碰私钥、不发交易、不上传任何东西']])}
+<h2>2. 重启 Claude</h2>
+${dT(['客户端','怎么做','做完应该看到'],[
+ ['Claude 桌面版','完全退出（⌘Q）再打开','对话框下方的工具菜单里有 '+dM('aibank')+' 和 '+dM('aibank-live')],
+ ['Claude Code','新开一个 '+dM('claude')+' 会话，输入 '+dM('/mcp'),'两个都显示 connected'],
+ ['终端','新开一个终端窗口，运行 '+dM('aibank doctor'),'每一行都是 ✓']])}
+<h2>3. 试一下</h2>
+${dT(['在哪','做什么','应该看到'],[
+ ['Claude','说「用 AI Bank 沙盒看看我的账户」','调用 '+dM('aibank_status')+'：钱包里有 2 ETH、200 USDC 测试资产，还没有抵押'],
+ ['Claude','说「比较一下 Aave 和 Morpho 现在存 USDC 的利率」','调用 '+dM('aibank_live_rates')+'：链上实时利率'],
+ ['终端',dM('aibank rates'),'同一组实时利率']])}
+<p>接着照 ${dL('quickstart','快速开始')} 在沙盒里借一笔、用一笔、还一笔。</p>
+<h2>两个连接器</h2>
+${dT(['连接器','用什么钱','能做什么'],[
+ [dM('aibank')+'（沙盒）','模拟数据，不动真钱','存抵押、借模型额度、自动续额度、模拟跑任务、还款'],
+ [dM('aibank-live')+'（真实）','Arbitrum One 上的真实资产','比利率、存款生息、抵押 ETH 借 USDC、兑换、跨链进来；每一笔都要你确认']])}
+<h2>升级和卸载</h2>
+${dT(['要做什么','怎么做'],[['升级','再跑一次安装命令。你的主人规则、请求记录、Agent 钱包都保留。'],['卸载',dM('aibank uninstall')+'。Agent 钱包里有钱的话，先 '+dM('aibank return')+' 退回主钱包。']])}
+<h2>遇到问题</h2>
+${dT(['看到什么','怎么办'],[
+ ['「需要 Python 3.9 以上」','在终端运行 '+dM('xcode-select --install')+'，装好 Apple 命令行工具（自带 Python），再跑一次安装命令'],
+ [dM('command not found: aibank'),'新开一个终端窗口；或者运行 '+dM('source ~/.zshrc')],
+ ['Claude 里没有连接器','确认完全退出过 Claude；运行 '+dM('aibank doctor')+' 看哪一项是 ✗；运行 '+dM('aibank setup')+' 重新装进 Claude'],
+ ['终端里一直等着不动','签名链接模式在等你在浏览器钱包里签；签完会自动显示结果，按 Ctrl+C 可以先退出']])}`},
+ {g:'开始使用',id:'quickstart',real:1,t:'快速开始',sub:'在沙盒里让你的 Agent 借一笔、用一笔、还一笔，大约 5 分钟。不动真钱。',body:`
+<p>每一步都给了两种做法：在 Claude 里说一句话，或者在终端里敲一条命令。两边用的是同一个沙盒账户，做完一边，另一边也能看到。</p>
+${dN('开始前',`先照 ${dL('install','安装')} 装好。沙盒账户里预先放了 2 ETH、200 USDC 测试资产，模型账户里有 $3 额度。`)}
+<h2>1. 看账户</h2>
+${dT(['Claude 里说','终端里'],[['「用 AI Bank 沙盒看看我的账户」',dM('aibank sandbox status')]])}
+<p><b>应该看到：</b>钱包 2 ETH、200 USDC，抵押为空，可借 $0。</p>
+<h2>2. 存抵押</h2>
+${dT(['Claude 里说','终端里'],[['「存 0.5 ETH 当抵押」',dM('aibank sandbox deposit ETH 0.5')]])}
+<p><b>应该看到：</b>抵押市值约 $852，可借约 $540。能借多少 = 抵押市值 × 底层协议最高借款比例 × 80%，ETH 是市值的 64%（再扣 1% 服务费）。</p>
+<h2>3. 打开自动续额度</h2>
+${dT(['Claude 里说','终端里'],[['「打开自动续额度，每天最多 50 美元」',dM('aibank sandbox auto on 50')]])}
+<p>任务跑到一半模型额度用完时，自动借一笔续上，每天不超过 $50。</p>
+<h2>4. 跑一个任务</h2>
+${dT(['Claude 里说','终端里'],[['「模拟跑一个 40 步的任务，每步 0.5 美元」',dCP('aibank sandbox run "迁到 TypeScript" 40 0.5')]])}
+<p><b>应该看到：</b>「模型额度还能撑约 12 分钟，在第 7 步用完；已经安排好了：到时按自动续额度借约 $17.00（服务费 $0.17，30 天利息约 $0.14），任务不会停」，最后「任务完成。中途额度用完时自动借了额度，没有中断」。</p>
+<h2>5. 还款</h2>
+${dT(['Claude 里说','终端里'],[['「把欠款全部还清」',dM('aibank sandbox repay')]])}
+<p><b>应该看到：</b>「已还 $17.17。欠款已还清，抵押都可以取回」。不还的话，30 天加 3 天宽限后按划扣授权从抵押里扣，见 ${dL('charge','到期划扣')}。</p>
+<h2>6. 换成真实资产</h2>
+${dS(['在 Claude 里说「帮我建一个 Agent 钱包，主钱包是 0x…」，或者终端里 '+dM('aibank wallet create 0x你的主钱包地址')+'。','从主钱包往 Agent 钱包转几 USDC 和约 0.002 ETH（Arbitrum One）。','说「把 2 USDC 存进收益最高的」：Claude 讲清选哪家、为什么、要发哪几笔，你确认后才发。'])}
+${dN('下一步','看 '+dL('connect','接入 Agent')+' 了解两种签名方式和护栏，看 '+dL('tools','工具列表')+' 和 '+dL('cli','终端命令')+' 了解全部能力。','ok')}`},
+ {g:'开始使用',id:'sandbox',t:'沙盒与正式环境',sub:'在沙盒里开发和测试，准备好以后切到正式环境。',body:`
+<p>每个账户都有沙盒和正式环境，两边的密钥、钱包、抵押、借款互不相通：沙盒里的借款单在正式环境里查不到。</p>
+${dT(['','沙盒','正式环境'],[
+ ['什么时候用','开发、测试、演示','真的要借钱、用钱的时候'],
+ ['链','Base Sepolia 测试网','目前接通 Arbitrum 主网（Aave、Morpho、Uniswap）'],
+ ['资产','测试币，可以随时领','真实资产'],
+ ['密钥前缀',dM('pk_test_')+'、'+dM('sk_test_')+'、'+dM('rk_test_')+'、'+dM('ak_test_'),dM('pk_live_')+'、'+dM('sk_live_')+'、'+dM('rk_live_')+'、'+dM('ak_live_')],
+ ['签名','自动','每一笔都在你的钱包里确认，或者由 Agent 会话密钥在规则内签'],
+ ['时间','可以快进（看到期和划扣）','真实时间'],
+ ['价格','演示价，可以模拟涨跌','预言机价格']])}
+<h2>沙盒里的测试工具</h2>
+${dT(['工具','在哪里','做什么'],[['领测试币','Agent 钱包 → 再领一些测试币','0.5 ETH 和 500 USDC'],['快进时间','余额 → 演示：快进 33 天','让借款到期，触发划扣'],['开发人员面板','页面最下方','看 API 请求、MCP 工具调用、事件']])}
+<h2>正式环境现在能做什么</h2>
+${dT(['功能','状态'],[['钱包余额、Aave 仓位、授权查看和撤销','已接通真实链路'],['抵押 ETH 在 Aave 借 USDC，还清取回','已接通，用户钱包签名'],['Uniswap 用 USDC 买 ETH','已接通'],['AI Token 借款和到期划扣','只在沙盒演示；还款合约写好了，没部署']])}
+<h2>切到正式环境</h2>
+${dS(['点顶部的「上线你的业务」。','确认弹窗里的说明，点「切到正式环境」。','在「Agent 钱包」页连接你的浏览器钱包，切到 Arbitrum One。','照右下角的「正式环境指南」一步步做，每一步在钱包里确认。'])}`},
+ {g:'核心概念',id:'keys',t:'API 密钥',sub:'用 API 密钥验证请求，用会话密钥让 Agent 在规则内签名。',body:`
+<p>AI Bank 用 API 密钥识别是谁在调用、能调用哪些接口。请求没带有效密钥，返回 ${dM('401 authentication_required')}；密钥已作废，返回 ${dM('401 key_revoked')}。所有请求都能在「开发人员 → API 请求」里查到。</p>
+${dN('如果你是新用户',`<ul><li><b>构建并测试：</b>用沙盒密钥（${dM('_test_')}）。可公开密钥以 ${dM('pk_test_')} 开头，受限密钥 ${dM('rk_test_')}，密钥 ${dM('sk_test_')}。</li><li><b>准备上线：</b>换成正式密钥（${dM('_live_')}）。</li><li><b>找 Webhook 签名密钥：</b>它和 API 密钥是分开的，在每个 Webhook 地址下面（${dM('whsec_')} 开头）。</li><li><b>给 Agent 用的：</b>不要把 ${dM('sk_')} 交给 Agent。给它受限密钥（标记为 Agent 用）或 AI Token Key。</li></ul>`)}
+<h2>密钥类型</h2>
+${dT(['类型','能公开吗','说明'],[
+ ['可公开密钥 '+dM('pk_…'),'能','只能识别你的账户、在前端展示额度和状态，不能借钱、不能读借款单。可以放进前端代码。'],
+ ['受限密钥 '+dM('rk_…'),'不能','<b>推荐。</b>你决定它能调哪些接口（比如只能查额度、只能借 AI Token）。密钥泄露时，损失限制在它的权限内。可以建很多把，分给不同服务。'],
+ ['密钥 '+dM('sk_…'),'不能','能调全部接口。只放在你自己的服务端；新集成建议用受限密钥代替。'],
+ ['AI Token Key '+dM('ak_…'),'不能','给 Agent 调模型用的 Key，自带额度。额度用完按规则自动借。'+dL('token','详见 AI Token 借款')],
+ ['Agent 会话密钥','不能','不是 API 密钥，是钱包里的一把签名密钥：有有效期、有额度，只能在主人规则内签名。'+dL('wallet','详见 Agent 钱包')]])}
+<p><b>Webhook 签名密钥</b>（${dM('whsec_…')}）不是 API 密钥，用来验证事件确实来自 AI Bank。见 ${dL('webhooks','事件和 Webhook')}。</p>
+<h3>沙盒与正式</h3>
+<p>两边各有一套密钥，互相不能用：拿沙盒密钥调正式环境的接口会返回 ${dM('401 wrong_mode')}。</p>
+<h3>给 Agent 用的密钥</h3>
+<p>创建受限密钥时，在「这把密钥给谁用」选「Agent」。标记为 Agent 用的密钥，权限和普通受限密钥一样，但会自动套上审批规则：下面这些操作生效前，必须由你在控制台确认。</p>
+${dT(['默认要确认的操作','为什么'],[['超过「要确认」金额的借款','防止 Agent 一次借太多'],['取回抵押','取回会降低额度，可能让已有借款盖不住'],['改划扣授权或撤销','关系到到期能不能扣款'],['新增收款地址','防止钱被转到陌生地址'],['改钱包规则','规则只能由主人改']])}
+<p>这是让 Agent 接入的推荐做法：Agent 照常干活，敏感操作停下来等你，误操作和「幻觉」不会直接动钱。</p>
+<h2>保护你的密钥</h2>
+<p>只有可公开密钥能放在服务端以外。保护其他密钥：</p>
+<ul><li>放在托管平台的密钥库里；没有密钥库就用环境变量。</li><li>不要写进源代码或提交到 Git 的配置文件。</li><li>给密钥配访问策略，只允许你自己的服务器使用。</li><li>能接触密钥的人离开团队时，轮换密钥。</li><li>不要通过邮件、聊天发送密钥。</li><li>不要把 ${dM('sk_')} 或钱包私钥交给 Agent，也不要让 Agent 把密钥拼进命令行。</li></ul>
+<h2>管理密钥</h2>
+<h3>创建受限密钥</h3>
+${dS(['打开「开发人员 → API 密钥」，点「创建受限密钥」。','填名称（比如「迁移 Agent」），在「给谁用」选「Agent」或「服务端」。','勾选它能调用的接口：查额度、借 AI Token、借 USDC、交易、还款，各自可选「无 / 只读 / 读写」。','输入发到你邮箱或手机的验证码，点「创建」。','点密钥复制，存进密钥库。<b>正式环境里密钥只显示这一次。</b>','在「备注」里写你把它存在哪里，点「完成」。'])}
+<h3>显示密钥</h3>
+<p>沙盒里随时可以显示所有密钥。正式环境里，你自己创建的密钥只在创建时显示一次；忘了就轮换或作废后重建，我们也找不回来。</p>
+<h3>轮换密钥</h3>
+<p>轮换会作废旧密钥并生成新密钥。以下情况要轮换：密钥可能泄露了；能接触它的人离开了；你的制度要求定期轮换。</p>
+${dS(['在「API 密钥」页，点要轮换的密钥右边的「⋯」。','选「轮换密钥」。','选旧密钥多久后失效：立即，或 1 小时到 7 天。设了宽限期，新旧密钥同时有效，你可以逐步换掉。','点「轮换」，复制新密钥存好。'])}
+${dN('轮换不影响借款','轮换 AI Token Key 时，旧 Key 名下没还的借款会转到新 Key 名下，到期日不变。','warn')}
+<h3>作废密钥</h3>
+${dS(['点密钥右边的「⋯」，选「作废」。','在弹窗里确认。用这把密钥的代码会立刻收到 '+dM('401 key_revoked')+'。'])}
+<p>可公开密钥不能作废，只能轮换。</p>
+<h3>查看某把密钥的请求日志</h3>
+<p>点密钥右边的「⋯」→「查看请求日志」，会打开「开发人员」面板并只显示这把密钥的请求。</p>
+<h2>Agent 会话密钥</h2>
+<p>Agent 在链上签名用的是钱包里的会话密钥，不是你的私钥：</p>
+${dT(['属性','说明'],[['有效期','7、30 或 90 天，到期自动失效'],['额度','受钱包规则约束：单笔、每天、协议白名单'],['能签什么','借款单（EIP-712 结构化签名）、规则内的交易'],['撤销','在「Agent 钱包」页点「撤销会话密钥」，或在链上调用钱包的 '+dM('setAgent(0, 0)')+'。撤销只影响之后的借款，已有借款照样要还']])}
+<h2>切到正式环境的密钥</h2>
+${dS(['把前端代码里的 '+dM('pk_test_')+' 换成 '+dM('pk_live_')+'。','在服务端，先确认代码里没有写死的密钥，全部从密钥库或环境变量读。','显示并复制正式的受限密钥（'+dM('rk_live_')+'），存进服务端环境。','如果用了 Webhook，在正式环境重新添加地址，换上新的签名密钥。'])}
+<h2>访问策略</h2>
+<p>给密钥加访问策略后，不符合策略的请求会被拦下，并通知你。建议所有正式密钥都加。</p>
+${dT(['策略类型','说明'],[['IP 地址','只允许一个或多个 IPv4 地址或网段，比如 '+dM('192.0.2.0/24')],['高级','按云服务商、国家或地区放行；拦截匿名 VPN、公共代理、Tor 出口节点']])}
+<h2>另请参阅</h2><ul><li>${dL('wallet','Agent 钱包')}</li><li>${dL('rules','主人规则和审批')}</li><li>${dL('webhooks','事件和 Webhook')}</li><li>${dL('golive','上线检查清单')}</li></ul>`},
+ {g:'核心概念',id:'wallet',t:'Agent 钱包',sub:'Agent 签名、抵押、收款、还款都用这个钱包。私钥不交给 Agent。',body:`
+<p>和 Stripe 只要一个账号不同，AI Bank 要一个账号加一个钱包：借来的钱进钱包，抵押从钱包存，还款从钱包出。Agent 只拿到一把有期限、有额度的会话密钥，超出规则的操作会被钱包拒绝，或推给你确认。</p>
+<h2>选哪种钱包</h2>
+${dT(['钱包','适合谁','注意'],[
+ ['AI Bank 智能合约钱包（推荐）','新用户；想要链上规则模块的','部署在 Base 上，自带会话密钥、限额、协议白名单。沙盒里一键创建'],
+ ['Coinbase Agent 钱包','已经在用 Coinbase Wallet MCP 的','它的自主模式只在 Base 上能花钱；代币授权最多 1 小时，所以划扣授权要在确认模式里签一次'],
+ ['Privy 钱包（Stripe）','已经用 Stripe 的','可以命令行给 Agent 开钱包，有花钱面板'],
+ ['MetaMask Agent 钱包','已经用 MetaMask 的','带合约白名单和二次确认']])}
+<p>智能合约钱包当借款人时，借款签名按 ERC-1271 由钱包验证，详见 ${dL('charge','到期划扣')}。</p>
+<h2>创建钱包</h2>
+${dS(['打开「Agent 钱包」，选一种钱包。','点「创建钱包」（接外部钱包时点「连接」，在对方页面授权）。','沙盒里会自动领测试币：1 ETH、0.02 cbBTC、1,000 USDC。','复制钱包地址，后面接入 Agent 时要用。'])}
+<h2>放款到别的链上的 Agent 钱包</h2>
+<p>Coinbase 等 Agent 钱包只在 Base 上能自主花钱。借到的 USDC 在 Arbitrum 上时，可以经 Circle 官方跨链（CCTP）送到 Base：USDC 在 Arbitrum 上销毁、在 Base 上由 Circle 自动铸给你的 Agent 钱包，Agent 在 Base 上不需要有 gas。手续费约 $0.05 加万分之 1.4，通常几十秒到账。</p>
+<h2>会话密钥</h2>
+<p>见 ${dL('keys','API 密钥 → Agent 会话密钥')}。</p>`},
+ {g:'核心概念',id:'credit',t:'抵押和授信额度',sub:'存什么、能借多少、跌了会怎样。',body:`
+<h2>支持的抵押</h2>
+${dT(['资产','链','底层协议','最高借款比例','清算线'],ASSETS.map(a=>[`<b>${a[0]}</b>`,a[1],a[2],Math.round(a[3]*100)+'%',Math.round(a[4]*100)+'%']))}
+<p>不在列表里的币不能抵押，比如 ${UNSUP.map(u=>`${u[0]}（${u[1]}）`).join('、')}。「任何币都能抵押」做不到：底层没有它的借贷市场，就借不出钱，也没法在它跌价时卖掉还债。</p>
+<h2>额度怎么算</h2>
+${dC(`能借上限 = Σ（抵押数量 × 价格 × 最高借款比例）× 80%
+还能借   = 能借上限 − 借款中`)}
+<p>多出来的 20% 是安全垫：价格小幅下跌时，借款不会马上碰到底层协议的清算线。</p>
+${dT(['例子','数字'],[['存 0.5 ETH，价格 $3,000','抵押总值 $1,500'],['× ETH 最高借款比例 80%','$1,200'],['× 安全垫 80%','能借上限 <b>$960</b>'],['已借 $300','还能借 $660']])}
+<h2>取回抵押</h2>
+<p>有借款时，取回后剩下的能借额度必须盖得住借款（包括 AI Token 借款到期应还的服务费和利息），否则钱包规则会拦下，返回 ${dM('403 would_uncover_debt')}。</p>
+<h2>价格下跌时</h2>
+${dT(['情况','会发生什么'],[['借款占抵押接近清算线','控制台和 Webhook 提醒（'+dM('collateral.health_low')+'）'],['借 USDC 的部分碰到清算线','由 Aave 或 Morpho 按它们的规则清算，有清算罚金'],['AI Token 借款','不清算，到期按划扣授权从抵押里扣']])}`},
+ {g:'核心概念',id:'rules',t:'主人规则和审批',sub:'主人定一次，所有协议、所有 Agent 共用。',body:`
+<p>规则写进钱包合约的规则模块，Agent 改不了；AI Bank 服务端再检查一遍。规则只能在白名单内收窄，不能放宽。</p>
+<h2>规则项</h2>
+${dT(['规则','默认','超出时'],[['单笔上限','$500','拒绝：'+dM('403 policy_per_tx_exceeded')],['24 小时上限','$2,000','拒绝：'+dM('403 policy_daily_exceeded')],['超过多少要确认','$200','暂停等确认：'+dM('202 requires_approval')],['允许的协议','Aave、Morpho、Uniswap','拒绝：'+dM('403 protocol_not_allowed')],['会话密钥有效期','30 天','过期后签名无效']])}
+<h2>审批流程</h2>
+${dS(['Agent 发起一笔超过确认线的借款，接口返回 '+dM('202 requires_approval')+'，借款单状态「等你确认」。','你收到通知（控制台、Webhook '+dM('credit.requires_approval')+'）。','在「授信和借款 → 借款单」里点「确认」或「拒绝」。','确认后放款，发 '+dM('loan.funded')+'；拒绝后 Agent 收到 '+dM('loan.rejected')+'。'])}
+<h2>修改规则</h2>
+${dS(['打开「Agent 钱包 → 规则」。','改数字或勾选协议，点「更新规则」。','正式环境里会弹出钱包签名：规则写在链上，要你签一次。'])}
+${dN('为什么不让 Agent 改规则','如果 Agent 能改自己的上限，上限就没有意义。规则只认主人的签名。','warn')}`},
+ {g:'借款',id:'token',t:'AI Token 借款',sub:'模型额度用完时自动借一笔，任务不停。',body:`
+<p>AI Token Key 是一把带额度的 API Key。Agent 用它调模型，和平时调用一样；额度不够时，AI Bank 按主人规则自动借一笔，把额度续上，响应头里带上借了多少。</p>
+${dN('还没核实','模型厂商是否允许把额度充进用户自己的账户，还没有确认。Demo 里先假设能做。','warn')}
+<h2>创建 Key</h2>
+${dS(['先签划扣授权（见 '+dL('charge','到期划扣')+'），没签授权的 Key 不能自动借。','在「授信和借款 → 借 AI Token」点「创建 AI Token Key」。','设额度（默认 $200，不超过还能借的额度）。'])}
+${dC(`curl https://api.aibank.example/v1/chat/completions \\
+  -H "Authorization: Bearer ak_test_…" \\
+  -d model=claude -d messages=…
+
+<span class="c"># 额度不够时自动借一笔，响应头：</span>
+<span class="c"># x-aibank-credit-drawn: 25.00</span>
+<span class="c"># x-aibank-loan-id: ln_…</span>`)}
+<h2>费用和期限（演示假设）</h2>
+${dT(['项目','值'],[['服务费','每笔 1%'],['利息','年化 10%，按天计'],['期限','30 天，另有 3 天宽限'],['利息上限','只算到第 33 天']])}
+${dC(`应还 = 本金 + 本金 × 1% + 本金 × 10% × 天数 / 365
+例：借 $25，第 33 天应还 25 + 0.25 + 0.226 = $25.476`)}
+<h2>续费和借款的区别</h2>
+${dT(['','续费','借款'],[['钱从哪来','钱包里的 USDC','AI Bank 垫付'],['要不要还','不用','要，到期没还从抵押划扣'],['什么时候用','手里有钱','手里没钱，任务不能停']])}
+<h2>到期前还</h2>
+<p>在「借款单」里点「用 USDC 还」，或调用 ${dM('POST /v1/loans/{id}/repay')}。多付的不收，还清就不会再划扣。</p>`},
+ {g:'借款',id:'charge',t:'到期划扣',sub:'借款到期没还，按主人签的授权从抵押里扣，只扣应还的部分。',body:`
+<h2>划扣授权</h2>
+<p>建 AI Token Key 前，主人签一次划扣授权，写明最多扣多少美元。链上做法：把抵押的存款凭证（比如 Aave 的 aWETH）按上限授权给 AI Bank 还款合约。</p>
+${dT(['规则','说明'],[['什么时候扣','到期 + 3 天宽限之后'],['扣多少','只扣到应还为止；累计不超过授权上限'],['先扣什么','先扣 USDC 抵押，不够再扣 ETH、cbBTC 等'],['按什么价','划扣当时的预言机价格；换成 USDC 最多多卖 1%，换不足整笔不做'],['多取的','当场存回抵押，记回你名下'],['扣不够','剩下的留成欠款，这把 Key 暂停自动借，直到还清或调高上限']])}
+<h2>借款签名</h2>
+<p>每笔借款都要借款人本人，或他指定的、没过期的 Agent 会话密钥签名，平台不能凭空记借款。签名用 EIP-712：</p>
+${dC(`OpenLoan(address borrower, uint128 principal, uint16 feeBps,
+         uint16 aprBps, uint256 nonce, uint256 deadline)
+<span class="c"># 域：name="AIBankRepayer", version="1", chainId, verifyingContract</span>`)}
+${dT(['保护','怎么做到'],[['不能改金额','金额在签名里'],['不能偷偷调费率','费率在签名里，和当前费率对不上就拒绝'],['不能重复用','每个借款人有递增编号，用一次就失效'],['不能拖着用','签名有截止时间'],['智能合约钱包','按 ERC-1271 由钱包验证签名']])}
+<h2>还款合约状态</h2>
+<p>合约已写好，在复制的 Arbitrum 主网上 22 项测试全部通过；<b>没部署、没审计</b>。沙盒里的划扣是模拟的。</p>`},
+ {g:'借款',id:'usdt',t:'借 USDC 和链上交易',sub:'从 Aave 或 Morpho 借，挑利率低的；用 Uniswap 买卖。',body:`
+<h2>借 USDC</h2>
+${dS(['存抵押（Arbitrum 上用 ETH：Aave 不接受 USDC 当抵押，最高借款比例是 0）。','AI Bank 比较 Aave 和 Morpho 的借款利率，挑低的。','按主人规则检查：金额、协议白名单、24 小时上限；超过确认线等你确认。','生成交易，钱包签名上链，USDC 到钱包。'])}
+${dC(`POST /v1/borrow
+{ "asset": "USDC", "amount": 300, "protocol": "best" }
+
+200 { "id": "ln_…", "status": "funded", "via": "Aave V3" }
+202 { "id": "ln_…", "status": "requires_approval" }`)}
+<h2>交易</h2>
+<p>兑换走 Uniswap V3（Arbitrum 上 USDC/WETH 0.05% 池）。成交时再报一次价，比报价少 1% 以上不成交。</p>
+<h2>授权</h2>
+<p>每次只授权这一次要用的金额，不做无限授权。钱包允许用户改授权额度，所以做完要检查剩余授权，在「Agent 钱包 → 授权」里可以一键撤销。</p>`},
+ {g:'接入',id:'connect',real:1,t:'接入 Agent',sub:'装好以后，在 Claude 对话里、Claude Code 里或电脑的终端里用，三处是同一套主人规则、同一个 Agent 钱包。',body:`
+${dT(['在哪用','怎么用','适合'],[
+ ['Claude 桌面版','直接在对话里说「把 2 USDC 存进收益最高的」','不写代码的人'],
+ ['Claude Code','在会话里说，或让 Agent 跑任务时自己调用','开发者、跑长任务的 Agent'],
+ ['电脑的终端',dM('aibank deposit 2'),'自己动手，或写脚本前先试']])}
+<p>还没装的话，先看 ${dL('install','安装')}：一条命令，三处一起装好。</p>
+<h2>两种签名方式</h2>
+${dT(['方式','怎么签','什么时候用'],[
+ ['Agent 小钱包（默认）','连接器在本机用 Agent 钱包签。Claude 先讲清选哪家、为什么、要发哪几笔；你说「确认」，并在弹出的确认框里点「允许」才发。终端里要输入 y 才发。','日常小额，不想每次开浏览器'],
+ ['签名链接','给一个本机链接 '+dM('http://localhost:8844/sign?id=…')+'，在装了钱包插件的浏览器里逐笔确认。终端里加 '+dM('--link')+' 就走这种。','金额大、从别的链跨进来、想用主钱包签']])}
+<h2>建 Agent 小钱包</h2>
+${dS(['在 Claude 里说「帮我建一个 Agent 钱包，主钱包是 0x…」，或者在终端里运行：','私钥在这台 Mac 上生成，存进钥匙串，不上传、不写进命令参数。','从主钱包往 Agent 钱包转一小笔预算：几 USDC，加约 0.002 ETH 付手续费（Arbitrum One）。','之后就可以说「把 2 USDC 存进收益最高的」，或在终端里 '+dM('aibank deposit 2')+'。'])}
+${dCP('aibank wallet create 0x你的主钱包地址')}
+<h2>护栏</h2>
+${dT(['护栏','怎么做到'],[
+ ['不确认不执行','先预览，你确认后才执行；执行工具标为「会花钱」，Claude 会弹确认框；终端里要输入 y'],
+ ['超过确认线要多确认一次','超过主人定的确认线，Claude 里要明说确认，终端里要再输入一次 y'],
+ ['只用白名单合约','每笔发出前核对目标地址在白名单里，不在就不发'],
+ ['主人规则照样管','单笔上限、每天上限、允许的协议，两种签名方式同一套'],
+ ['钱只能退回主钱包',dM('aibank return')+' 只往建钱包时登记的主钱包转'],
+ ['损失有上限','Agent 钱包里只放小额预算']])}
+<h2>主人规则</h2>
+<p>默认：单笔 $20、每天 $50（按 24 小时滚动）、超过 $10 要多确认一次、五个协议（Aave V3、Morpho、Uniswap V3、Circle CCTP、Across）都允许。规则只能在白名单和演示上限（单笔 20 USDC、抵押 0.05 ETH）之内再收窄。</p>
+${dS(['在终端运行 '+dM('aibank serve')+'（Claude 里的连接器开着时可以跳过）。','浏览器打开 '+dM('http://localhost:8844/rules')+'，改完保存。这个页面只在你自己的电脑上能打开，别的网站改不了。','Agent 只能读规则（'+dM('aibank_live_rules')+'），改不了。'])}
+<h2>白名单</h2>
+${dT(['协议','合约'],[
+ ['Aave V3 Pool',dM('0x794a…14aD')],
+ ['Morpho Blue；市场 WETH→USDC（最高 86%）',dM('0x6c24…8F5e')],
+ ['Morpho 金库 Gauntlet USDC Prime、Core',dM('0x7c57…B3Ed')+'、'+dM('0x7e97…1E65')],
+ ['Uniswap V3 SwapRouter02',dM('0x68b3…Fc45')],
+ ['Circle CCTP V2',dM('0x28b5…cf5d')],
+ ['Across（Base、Optimism）',dM('0x09ae…EC64')+'、'+dM('0x6f26…0281')]])}
+<p>完整地址和核对方式在安装目录的 ${dM('~/.aibank/词元贷_真实接入/对话连接器/README.md')}。</p>
+${dN('已知限制',`<ul><li>Agent 钱包的私钥在这台电脑的钥匙串里，能动这台电脑、有命令行权限的程序理论上读得到，所以只放小额。之后要换成智能合约钱包 + 链上会话密钥。</li><li>主人规则存在本机文件里，之后要写进钱包合约。</li><li>还没有远程连接器：现在要在自己电脑上装，不能在 Claude 设置里填一个地址直接用。</li><li>Agent 钱包只支持 macOS；只做存款、借贷、兑换、跨链，不做合约交易。</li></ul>`,'warn')}`},
+ {g:'接入',id:'tools',real:1,t:'工具列表',sub:'两个连接器一共 17 个工具。Claude 和 Claude Code 里的 Agent 直接调用；终端命令调用的是同一组。',body:`
+<h2>aibank-live：真实资产（Arbitrum One）</h2>
+${dT(['工具','做什么','主要参数','会不会花钱'],[
+ [dM('aibank_live_status'),'读余额，Aave 和 Morpho 的存款、抵押、借款，授权','address（可省）','只读'],
+ [dM('aibank_live_rates'),'比较 Aave、Morpho 的实时存款和借款利率','无','只读'],
+ [dM('aibank_live_rules'),'读主人规则和过去 24 小时已用多少','无','只读'],
+ [dM('aibank_live_prepare'),'一个入口：选协议（比利率）→ 审查白名单 → 查主人规则 → 准备交易','action，以及 usdc、eth、protocol、signer','不发交易'],
+ [dM('aibank_live_result'),'按链上回执查每一笔、跨链到账、现在的仓位','request_id','只读'],
+ [dM('aibank_live_agent_wallet'),'看或新建 Agent 小钱包','action=show|create、main_address','新建一把真实的钥匙，要你同意'],
+ [dM('aibank_live_execute'),'用 Agent 钱包执行一个你已经确认的请求','request_id、confirmed','<b>会花钱</b>，Claude 会弹确认框']])}
+<h3>aibank_live_prepare 的 action</h3>
+${dT(['action','参数','做什么','终端命令'],[
+ [dM('deposit'),'usdc、protocol=best|aave|morpho|金库名','存 USDC 生息；best 选收益最高的',dM('aibank deposit 5')],
+ [dM('withdraw_deposit'),'protocol=aave|金库名','取回全部存款',dM('aibank withdraw --protocol aave')],
+ [dM('borrow'),'eth、usdc、protocol=best|aave|morpho','抵押 ETH 借 USDC；best 选利率低、流动性够的',dM('aibank borrow --eth 0.003 --usdc 3')],
+ [dM('repay'),'protocol=aave|morpho','还清 → 取回抵押 → WETH 换回 ETH',dM('aibank repay --protocol aave')],
+ [dM('swap'),'usdc','在 Uniswap 用 USDC 买 ETH，少 1% 以上不成交',dM('aibank swap 2')],
+ [dM('revoke'),'无','撤销给 Aave、Uniswap 的 USDC 授权',dM('aibank revoke')],
+ [dM('return_to_main'),'无','Agent 钱包里的 USDC、ETH 退回主钱包',dM('aibank return')],
+ [dM('bridge_in'),'from_chain=base|optimism、usdc','经 Across 把别的链上的 USDC 跨到 Arbitrum；只能用签名链接',dM('aibank bridge-in 8 --from base')],
+ [dM('fund_agent'),'usdc、agent','经 Circle 跨链把 USDC 送到 Base 上的 Agent 钱包',dM('aibank fund-agent 5 --agent 0x…')]])}
+<h2>aibank：沙盒（模拟数据，不动真钱）</h2>
+${dT(['工具','做什么','主要参数','终端命令'],[
+ [dM('aibank_status'),'抵押、可借额度、欠款、模型账户余额、自动续额度、风险','无',dM('aibank sandbox status')],
+ [dM('aibank_runway'),'只看不借：额度还能撑多久、会不会停、差多少','task 或 steps、cost_per_step_usd',dM('aibank sandbox runway')],
+ [dM('aibank_quote'),'借一笔要多少服务费和利息；存多少抵押能借多少','amount_usd、collateral_asset、collateral_amount',dM('aibank sandbox quote 25')],
+ [dM('aibank_deposit_collateral'),'存抵押（ETH、BTC、USDC）','asset、amount',dM('aibank sandbox deposit ETH 0.5')],
+ [dM('aibank_draw'),'借一笔模型额度，充进模型账户','amount_usd、task',dM('aibank sandbox draw 25')],
+ [dM('aibank_set_auto_topup'),'打开或关闭自动续额度','on、max_per_day_usd',dM('aibank sandbox auto on 50')],
+ [dM('aibank_run_task'),'模拟跑任务：每步花一点额度，用完自动续上或停下','task、steps、cost_per_step_usd',dM('aibank sandbox run "任务" 40 0.5')],
+ [dM('aibank_repay'),'用 USDC 还款，不填金额就是全部','amount_usd',dM('aibank sandbox repay')],
+ [dM('aibank_repay_with_collateral'),'按现价卖出等值抵押结清欠款','无',dM('aibank sandbox repay-collateral')],
+ [dM('aibank_withdraw_collateral'),'取回抵押；有欠款时，取出后不能超过能借上限','asset、amount',dM('aibank sandbox withdraw ETH 0.5')]])}
+<h2>调用示例</h2>
+${dC(`<span class="c">→ aibank_live_prepare</span>
+{ "action": "deposit", "usdc": 2, "protocol": "best" }
+<span class="c">← 结果</span>
+{ "ok": true, "request_id": "r_…", "signer": "agent（Agent 钱包，在本机签名）",
+  "why": "选 Aave V3 USDC 存款：年化 4.82%；对比 Morpho 金库 Gauntlet USDC Prime 3.30%…",
+  "summary": "把 2 USDC 存进 Aave V3", "first_step": "授权 2 USDC 给 Aave" }
+<span class="c">（你在对话里说「确认」）</span>
+<span class="c">→ aibank_live_execute</span>
+{ "request_id": "r_…" }
+<span class="c">← 结果</span>
+{ "ok": true, "transactions": [
+    { "step": "授权 2 USDC 给 Aave", "onchain": "成功", "arbiscan": "https://arbiscan.io/tx/0x…" },
+    { "step": "存入 Aave 2 USDC", "onchain": "成功", "arbiscan": "https://arbiscan.io/tx/0x…" } ],
+  "message": "全部完成，按链上回执核对过。" }`)}
+<h2>被拒绝时</h2>
+<p>工具返回 ${dM('ok: false')} 和 ${dM('error.code')}、${dM('error.message')}。Agent 要把原因原样告诉你，不能换个方式绕过。</p>
+${dT(['code','意思'],[
+ [dM('over_per_tx'),'超过单笔上限'],[dM('over_daily'),'过去 24 小时用的加上这笔，超过每天上限'],[dM('protocol_not_allowed'),'主人规则没允许这个协议'],
+ [dM('over_limit'),'超过演示上限（单笔 20 USDC、抵押 0.05 ETH）'],[dM('need_confirm'),'超过确认线，要你明确确认后带 confirmed=true'],
+ [dM('not_whitelisted')+'、'+dM('bad_protocol'),'不在白名单里'],[dM('not_enough_usdc')+'、'+dM('not_enough_eth')+'、'+dM('no_gas'),'钱包里的钱或手续费不够'],
+ [dM('no_agent_wallet'),'还没建 Agent 钱包，先建，或用签名链接'],[dM('expired'),'请求超过 30 分钟没执行，重新准备一次']])}`},
+ {g:'接入',id:'cli',real:1,t:'终端命令',sub:'在电脑的终端里用 aibank 命令。和 Claude 里的连接器是同一套规则、同一个 Agent 钱包、同一个沙盒账户。',body:`
+<p>安装命令会把 ${dM('aibank')} 加进 PATH（见 ${dL('install','安装')}）。运行 ${dM('aibank help')} 看全部命令。</p>
+<h2>开始</h2>
+${dT(['命令','做什么'],[[dM('aibank doctor'),'检查 Python、文件、Claude 里的连接器'],[dM('aibank setup'),'重新把两个连接器装进 Claude 桌面版和 Claude Code'],[dM('aibank uninstall'),'从 Claude 里移除并删掉 ~/.aibank'],[dM('aibank serve'),'打开本机签名页和规则页（http://localhost:8844）']])}
+<h2>沙盒</h2>
+${dT(['命令','做什么'],[[dM('aibank sandbox status'),'看账户'],[dM('aibank sandbox quote 25'),'借 $25 要付多少'],[dM('aibank sandbox deposit ETH 0.5'),'存抵押'],[dM('aibank sandbox draw 25'),'借一笔模型额度'],[dM('aibank sandbox auto on 50'),'自动续额度，每天最多 $50；'+dM('off')+' 关闭'],[dM('aibank sandbox run "任务" 40 0.5'),'模拟跑 40 步、每步 $0.5'],[dM('aibank sandbox runway'),'额度还能撑多久'],[dM('aibank sandbox repay [金额]'),'还款，不填就是全部'],[dM('aibank sandbox repay-collateral'),'用抵押还款'],[dM('aibank sandbox withdraw ETH 0.5'),'取回抵押']])}
+<h2>真实资产</h2>
+${dT(['命令','做什么'],[[dM('aibank rates'),'比较实时利率'],[dM('aibank status [地址]'),'余额、存款、抵押、借款、授权'],[dM('aibank rules'),'看主人规则'],[dM('aibank wallet'),'看 Agent 小钱包'],[dM('aibank wallet create 0x主钱包'),'新建 Agent 小钱包'],[dM('aibank deposit 5 [--protocol …]'),'存 USDC 生息'],[dM('aibank withdraw --protocol aave'),'取回存款'],[dM('aibank borrow --eth 0.003 --usdc 3'),'抵押 ETH 借 USDC'],[dM('aibank repay --protocol aave'),'还清并取回抵押'],[dM('aibank swap 2'),'用 2 USDC 买 ETH'],[dM('aibank revoke'),'撤销授权'],[dM('aibank return'),'Agent 钱包退回主钱包'],[dM('aibank bridge-in 8 --from base'),'从 Base 跨进来（签名链接）'],[dM('aibank result r_…'),'查一个请求的链上结果']])}
+<p>会花钱的命令都先列出要发哪几笔，你输入 ${dM('y')} 才执行；超过确认线要再输入一次。在脚本里（没有终端可输入时）会直接拒绝，一笔不发。加 ${dM('--link')} 改用浏览器钱包签。</p>
+<h2>示例</h2>
+${dC(`$ aibank deposit 2
+为什么选它：选 Aave V3 USDC 存款：年化 4.82%；对比 Morpho 金库 Gauntlet USDC Prime 3.30%…
+要做的事：把 2 USDC 存进 Aave V3
+用 Agent 钱包 0x5E1e…B73B 在本机签名，第一笔：授权 2 USDC 给 Aave
+确认执行吗？输入 y 确认：y
+执行中，每一笔等链上回执……
+  ✓ 授权 2 USDC 给 Aave  https://arbiscan.io/tx/0xbb82…
+  ✓ 存入 Aave 2 USDC  https://arbiscan.io/tx/0x85bb…
+✓ 全部完成，按链上回执核对过。`)}
+<p class="note">示例输出来自 2026-11-30 在复制的 Arbitrum 主网上的测试。</p>`},
+ {g:'接入',id:'webhooks',t:'事件和 Webhook',sub:'借款到账、等确认、划扣，都会推到你的地址。',body:`
+<h2>事件类型</h2>
+${dT(['事件','什么时候发'],Object.entries(EVT).map(([k,v])=>[dM(k),v]))}
+<h2>事件内容</h2>
+${dC(`{
+  "id": "evt_…",
+  "type": "credit.drawn",
+  "created": 1796000000,
+  "data": { "loan": "ln_…", "amount_usd": 25, "key": "ak_test_…" }
+}`)}
+<h2>验证签名</h2>
+<p>每个请求带 ${dM('AIBank-Signature: t=时间戳,v1=签名')}。用这个地址的签名密钥（${dM('whsec_…')}）对「时间戳.请求体」做 HMAC-SHA256，和 ${dM('v1')} 比对；时间戳超过 5 分钟的丢掉。</p>
+<h2>重试</h2>
+<p>你的地址 10 秒内没返回 2xx，按 1 分钟、5 分钟、30 分钟、2 小时、6 小时重试，最多 3 天。同一事件可能收到多次，用 ${dM('id')} 去重。</p>
+<h2>添加地址</h2>
+${dS(['打开「开发人员 → Webhook」，点「添加地址」。','填 https 地址，选要接收的事件。','复制签名密钥存好。','点「发送测试事件」，确认你的服务收到了。'])}`},
+ {g:'参考',id:'errors',t:'错误码',sub:'被拒绝时返回什么、该怎么办。',body:`
+${dT(['状态码','错误','意思','怎么办'],[
+ ['401',dM('authentication_required'),'没带密钥或密钥不对','检查 Authorization 头'],
+ ['401',dM('wrong_mode'),'沙盒密钥调了正式环境，或反过来','换对应环境的密钥'],
+ ['402',dM('insufficient_collateral'),'额度不够','多存抵押，或少借'],
+ ['402',dM('charge_authorization_required'),'没签划扣授权，Key 不能自动借','签划扣授权，或先续费'],
+ ['402',dM('credit_paused_overdue'),'有到期没扣完的欠款，Key 暂停自动借','还清欠款或调高授权上限'],
+ ['202',dM('requires_approval'),'超过确认线，等主人确认','在借款单里确认'],
+ ['403',dM('policy_per_tx_exceeded'),'超过单笔上限','拆小，或主人调规则'],
+ ['403',dM('policy_daily_exceeded'),'超过 24 小时上限','等额度恢复，或主人调规则'],
+ ['403',dM('protocol_not_allowed'),'规则没允许这个协议','换协议，或主人调规则'],
+ ['403',dM('would_uncover_debt'),'取回后盖不住借款','少取一些，或先还款'],
+ ['409',dM('signature_expired'),'借款签名过了截止时间','重新签']])}`},
+ {g:'参考',id:'golive',t:'上线检查清单',sub:'切到正式环境前，逐项确认。',body:`
+${dT(['','检查项'],[
+ ['☐','所有密钥从密钥库或环境变量读，代码里没有写死的密钥'],
+ ['☐','给 Agent 的是受限密钥（标记为 Agent 用）或 AI Token Key，不是 '+dM('sk_')],
+ ['☐','正式密钥都加了访问策略'],
+ ['☐','钱包规则：单笔、每天、确认线、协议白名单都按真实需要设好'],
+ ['☐','会话密钥有效期设短（建议 7 或 30 天）'],
+ ['☐','划扣授权上限按真实借款规模设'],
+ ['☐','Webhook 在正式环境重新添加，签名验证通过'],
+ ['☐','处理了 202、402、403，Agent 被拒时会告诉主人'],
+ ['☐','在沙盒里快进过一次，确认到期划扣的结果符合预期'],
+ ['☐','做完交易检查剩余授权，不留无限授权']])}`}
+];
+function docGo(id){S.ui.doc=id;go('docs')}
+function docTocGo(i){const h=document.querySelectorAll('.dbody h2')[i];if(h)h.scrollIntoView({behavior:'smooth',block:'start'})}
+PAGES.docs=()=>{const cur=DOCS.find(d=>d.id===S.ui.doc)||DOCS[0],i=DOCS.indexOf(cur),groups=[...new Set(DOCS.map(d=>d.g))];
+  const heads=[...cur.body.matchAll(/<h2>(.*?)<\/h2>/g)].map(x=>x[1].replace(/<[^>]+>/g,''));
+  const prev=DOCS[i-1],next=DOCS[i+1];
+  return`<div class="dwrap"><nav class="dnav" aria-label="文档目录">${groups.map(g=>`<h6>${g}</h6>${DOCS.filter(d=>d.g===g).map(d=>`<button class="${d===cur?'on':''}" onclick="docGo('${d.id}')">${d.t}</button>`).join('')}`).join('')}</nav>
+  <article class="dbody"><div class="dcrumb">开发文档 / ${cur.g}</div><h1>${cur.t}</h1><p class="dsub">${cur.sub}</p>
+  <div class="dmeta"><span>${cur.real===2?'先读这一页，再照「安装」做：一条命令装好，沙盒里不动真钱':cur.real?'照着做就能用：沙盒不动真钱，真实资产每一笔都要你确认':'这一页写的是网页控制台和 API 的设计，API 还没开放；现在能用的是 '+dL('install','安装')+'、连接器和终端命令'}</span><button class="lnk" onclick="toast('已复制为 Markdown（演示）')">复制为 Markdown</button></div>
+  ${cur.body}
+  <div class="dpn">${prev?`<button onclick="docGo('${prev.id}')"><small>上一篇</small><b>${prev.t}</b></button>`:'<span></span>'}${next?`<button class="r" onclick="docGo('${next.id}')"><small>下一篇</small><b>${next.t}</b></button>`:''}</div></article>
+  <aside class="dtoc">${heads.length?`<h6>本页内容</h6>${heads.map((h,k)=>`<button onclick="docTocGo(${k})">${h}</button>`).join('')}`:''}</aside></div>`};
+
+/* ================= 把真实操作报给「流程可视化」大屏（本机 8790）；大屏没开也不影响这里 ================= */
+function report(o){try{fetch('http://localhost:8790/api/ingest',{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({mode:S.mode,...o})}).catch(()=>{})}catch(e){}}
+const _ev1=ev;ev=function(type,data){_ev1(type,data);if(S.mode!=='live')report({kind:'event',type,label:(EVT[type]||type)+(data&&data.text?'：'+data.text:'')})};
+const stripH=x=>String(x||'').replace(/<[^>]+>/g,'');
+function intentOf(k,n){const why=k==='borrow'&&L.rates?whyPick(pickBor(),L.rates.bor,false):k==='earn'&&L.rates?whyPick(pickDep(),L.rates.dep,true):k==='swap'?'Uniswap V3：USDC/WETH 0.05% 池，成交时再报一次价，少 1% 以上不成交':k==='repay'?'哪边有借款就还哪边，只授权刚好够还的金额':'';
+  const pk=k==='borrow'?pickBor():k==='earn'?pickDep():null;return{kind:'intent',label:stripH(n[1]),why:stripH(why),proto:pk&&!pk.none?pk.name:k==='swap'?'Uniswap V3':''}}
+const _ldo=A.liveDo;A.liveDo=async k=>{const n=(k==='borrow'?borrowNext:k==='repay'?repayNext:k==='earn'?earnNext:swapNext)();if(n&&typeof n[2]==='function'&&n[0]!=='cf'&&!L.busy&&!L.lock)report(intentOf(k,n));return _ldo(k)};
+const _lgo=A.lgGo;A.lgGo=async()=>{const n=lgNow();if(n&&n.run&&!n.bad&&!L.busy&&!L.lock){const k=['conn','borrow','swap','repay','earn','clean'][n.g]||'';report(intentOf(k,[n.k,n.txt]))}return _lgo()};
+const _lc=liveConnect;liveConnect=async function(){await _lc();if(L.me)report({kind:'connect',label:'连接钱包',address:L.me})};
+function closeM(){$('#mask').classList.remove('on')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+S=fresh();render();
+</script>
+</body>
+</html>
