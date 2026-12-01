@@ -4,99 +4,189 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Bank 实时流程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0e1726;--panel:#141f31;--panel2:#18263b;--line:#24344d;--ink:#eef2f7;--muted:#8d9bb0;--faint:#5b6b82;
-  --gold:#f2b84b;--mint:#4fd1a5;--coral:#ff7a6b;--lilac:#a99cff;--sky:#6cb6ff;--num:ui-monospace,"SF Mono",Menlo,monospace}
+/* 深墨绿底，和开发者平台同一套品牌色。金色只表示两件事：借来的额度、正在进行的那一步 */
+:root{--bg:#0b211e;--panel:#10302b;--panel2:#163b35;--line:#24504a;--line2:#1b433d;
+  --ink:#eef5f1;--ink2:#cfe0da;--muted:#98b3aa;--faint:#64867d;
+  --gold:#f2b84b;--goldink:#2a1d00;--mint:#5fd3a8;--coral:#ff8a73;--sky:#82c6ff;--lilac:#b7a9ff;
+  --sans:"Noto Sans SC","PingFang SC",system-ui,sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "PingFang SC","Noto Sans SC",system-ui,sans-serif}
-a{color:var(--gold)}
-.wrap{max-width:1280px;margin:0 auto;padding:22px 22px 48px}
-.top{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
-.brand{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--gold);font-size:13px;letter-spacing:.04em}
-.brand i{width:22px;height:22px;border-radius:6px;background:var(--gold);color:#1b1404;font:800 11px/22px var(--num);text-align:center;font-style:normal}
-h1{font-size:28px;margin:6px 0 2px}.lede{color:var(--muted);margin:0;max-width:52em}
-.sp{flex:1}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.chip{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;color:var(--muted);background:var(--panel)}
-.chip b{color:var(--ink);font-weight:600}.chip .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--faint)}
-.chip .dot.on{background:var(--mint);box-shadow:0 0 0 3px rgba(79,209,165,.18)}
-.sec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:16px}
-.sec h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}.sec h2 .r{margin-left:auto;font-size:12px;color:var(--muted);font-weight:500}
-.sub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
-.tag{font-size:11px;border-radius:5px;padding:1px 7px;font-weight:700}
-.t-chat{background:rgba(242,184,75,.14);color:var(--gold)}.t-web{background:rgba(108,182,255,.14);color:var(--sky)}.t-sbx{background:rgba(169,156,255,.14);color:var(--lilac)}.t-demo{background:rgba(79,209,165,.14);color:var(--mint)}
-/* 流程图 */
-.flow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;position:relative;margin:8px 0 2px}
-.node{position:relative;padding:0 8px;text-align:center}
-.node::before{content:"";position:absolute;top:21px;left:-50%;width:100%;height:3px;background:var(--line);z-index:0}
-.node:first-child::before{display:none}
-.node.done::before,.node.now::before{background:linear-gradient(90deg,var(--gold),var(--gold))}
-.bub{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;background:var(--panel2);border:2px solid var(--line);font:700 13px var(--num);color:var(--faint);transition:all .4s}
-.node.done .bub{background:var(--gold);border-color:var(--gold);color:#1b1404}
-.node.now .bub{border-color:var(--gold);color:var(--gold);animation:pulse 1.4s ease-out infinite}
-.node.bad .bub{border-color:var(--coral);color:var(--coral);background:rgba(255,122,107,.1)}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(242,184,75,.55)}100%{box-shadow:0 0 0 16px rgba(242,184,75,0)}}
-.node b{display:block;font-size:13px}.node small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:2px;overflow-wrap:anywhere;min-height:2.8em}
-.node.done small,.node.now small{color:#c9d3e1}
-.flowhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 6px}
-.flowhead .say{background:var(--panel2);border:1px solid var(--line);border-radius:12px 12px 12px 3px;padding:6px 12px;font-weight:600}
-.empty{color:var(--muted);font-size:13px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:12px}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.kv:first-of-type{border-top:0}
-.kv span{color:var(--muted)}.kv b{font:600 13px var(--num);text-align:right}
-.big{font:700 30px var(--num)}.cap{color:var(--muted);font-size:12px}
-.minis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
-.minis div{background:var(--panel2);border-radius:10px;padding:8px 10px}.minis small{display:block;color:var(--muted);font-size:11.5px}.minis b{font:600 15px var(--num)}
-.task{margin:10px 0 4px}.task .nm{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
-.bar{height:14px;border-radius:7px;background:var(--panel2);overflow:hidden;display:flex}
-.bar i{display:block;height:100%;transition:width .25s linear}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.tl{list-style:none;margin:0;padding:0;max-height:540px;overflow:auto}
-.tl li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line)}.tl li:first-child{border-top:0}
-.tl li.new{animation:flash 2.4s ease-out}@keyframes flash{0%{background:rgba(242,184,75,.18)}100%{background:transparent}}
-.tl time{color:var(--faint);font:12px var(--num);padding-top:2px}
-.tl b{font-size:13.5px}.tl p{margin:2px 0 0;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--gold);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1440px;margin:0 auto;padding:22px 24px 48px}
+
+/* 顶部 */
+.top{display:flex;gap:14px 24px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.id{display:flex;gap:12px;align-items:flex-start}
+.id>i{flex:none;width:36px;height:36px;border-radius:10px;background:var(--gold);color:var(--goldink);display:grid;place-items:center;font:500 13px var(--mono);font-style:normal;margin-top:2px}
+h1{font:900 24px/1.3 var(--sans);margin:0}
+.id p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--muted);white-space:nowrap}
+.chip b{color:var(--ink);font-weight:600;margin-left:4px}
+.chip .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:var(--faint);vertical-align:1px}
+.chip .d.on{background:var(--mint);box-shadow:0 0 0 3px rgba(95,211,168,.2)}
+.chip.err{color:var(--coral);border-color:rgba(255,138,115,.4)}
+
+/* 小叹号：说明默认收起 */
+.info{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--faint);color:var(--muted);font:500 11px var(--mono);cursor:help;vertical-align:1px;margin-left:4px}
+.info .pop{position:absolute;right:-8px;top:calc(100% + 8px);width:min(340px,78vw);background:#eef6f2;color:#14302b;border-radius:10px;padding:10px 12px;font:13px/1.65 var(--sans);box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;visibility:hidden;transition:opacity .15s;z-index:9;text-align:left}
+.info:hover .pop,.info:focus .pop{opacity:1;visibility:visible}
+
+/* 版面：宽屏时时间线在右边一栏 */
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:18px}
+.col{display:grid;gap:16px;align-content:start;min-width:0}
+@media(min-width:1240px){.grid{grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr)}.tlcard{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}.tlcard .tl{flex:1;max-height:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
+.card h2{font:700 15.5px/1.4 var(--sans);margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .r{margin-left:auto;font:500 12.5px var(--sans);color:var(--muted);display:flex;gap:8px;align-items:center}
+.tag{display:inline-block;font:700 11.5px/1.8 var(--sans);border-radius:5px;padding:0 7px;white-space:nowrap}
+.t-chat{background:rgba(242,184,75,.15);color:var(--gold)}.t-web{background:rgba(130,198,255,.15);color:var(--sky)}.t-sbx{background:rgba(183,169,255,.15);color:var(--lilac)}.t-demo{background:rgba(95,211,168,.15);color:var(--mint)}
+.empty{color:var(--muted);font-size:13.5px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+
+/* 链上那一块是主角 */
+.hero{background:linear-gradient(180deg,#143a34,var(--panel));border-color:#2c5c55;padding:20px 22px 18px}
+.sayrow{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin:14px 0 0}
+.said{margin:0;font:700 clamp(17px,2.1vw,22px)/1.45 var(--sans);color:var(--ink)}
+.state{font:700 12.5px/1 var(--sans);border-radius:999px;padding:6px 11px;white-space:nowrap}
+.state.ok{background:rgba(95,211,168,.16);color:var(--mint)}.state.wait{background:rgba(242,184,75,.16);color:var(--gold)}.state.bad{background:rgba(255,138,115,.16);color:var(--coral)}
+
+/* 轨道：一步一步亮起来 */
+ol.rail{--d:44px;list-style:none;margin:20px 0 4px;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+ol.rail.sm{--d:32px;margin-top:14px}
+ol.rail li{position:relative;text-align:center;padding:0 4px}
+ol.rail li::before{content:"";position:absolute;top:calc(var(--d) / 2 - 2px);right:50%;width:100%;height:4px;background:var(--line2);border-radius:2px}
+ol.rail li:first-child::before{display:none}
+ol.rail li.done::before,ol.rail li.now::before,ol.rail li.bad::before{background:var(--gold)}
+ol.rail .dot{position:relative;z-index:1;display:grid;place-items:center;width:var(--d);height:var(--d);margin:0 auto 8px;border-radius:50%;background:var(--panel2);border:2px solid var(--line);color:var(--faint);font:500 14px var(--mono);transition:background .3s,border-color .3s,color .3s}
+ol.rail.sm .dot{font-size:12px;margin-bottom:6px}
+ol.rail li.done .dot{background:var(--gold);border-color:var(--gold);color:var(--goldink)}
+ol.rail li.now .dot{border-color:var(--gold);color:var(--gold);animation:pulse 1.6s ease-out infinite}
+ol.rail li.bad .dot{border-color:var(--coral);color:var(--coral);background:rgba(255,138,115,.12)}
+ol.rail b{display:block;font-size:14px;line-height:1.35;color:var(--muted);font-weight:700}
+ol.rail.sm b{font-size:12.5px}
+ol.rail small{display:block;font-size:12.5px;line-height:1.4;color:var(--faint);margin-top:3px;overflow-wrap:anywhere}
+ol.rail li.done b,ol.rail li.now b{color:var(--ink)}
+ol.rail li.done small,ol.rail li.now small{color:var(--ink2)}
+ol.rail li.bad b,ol.rail li.bad small{color:var(--coral)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(242,184,75,.55)}100%{box-shadow:0 0 0 14px rgba(242,184,75,0)}}
+
+/* 轨道下面的说明：每一步为什么这样做 */
+dl.why{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--line);font-size:13.5px}
+dl.why dt{color:var(--muted);white-space:nowrap}
+dl.why dd{margin:0;color:var(--ink2);overflow-wrap:anywhere}
+ul.txs{list-style:none;margin:0;padding:0}
+ul.txs li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:1px 0}
 .ok{color:var(--mint)}.bad{color:var(--coral)}.wait{color:var(--gold)}
-.ctl{display:flex;gap:8px;flex-wrap:wrap}
-.btn{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:9px;padding:6px 12px;cursor:pointer}.btn:hover{border-color:var(--gold)}
+
+/* 演示账户 */
+.task{margin:16px 0 0}
+.tname{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.tname span{font-weight:700;font-size:15px}
+.tname b{font:500 26px/1 var(--mono);color:var(--ink);white-space:nowrap}
+.tname b small{font-size:14px;color:var(--muted);margin-left:3px}
+.bar{height:20px;border-radius:6px;background:var(--panel2);overflow:hidden;display:flex;gap:2px}
+.bar i{display:block;height:100%;transition:width .25s linear}
+.bar i.own{background:var(--mint)}.bar i.bor{background:var(--gold)}
+.legend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.legend i.own{background:var(--mint)}.legend i.bor{background:var(--gold)}
+.legend b{font:500 13px var(--mono);color:var(--ink);margin-left:4px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:16px 0 0;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stats div{background:var(--panel);padding:9px 12px;min-width:0}
+.stats small{display:block;color:var(--muted);font-size:12px}
+.stats b{display:block;font:500 17px/1.4 var(--mono);overflow-wrap:anywhere}
+.stats b.owe{color:var(--gold)}
+.stats em{font-style:normal;color:var(--faint);font:12px var(--mono)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:9px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--gold)}
 .btn.risk{color:var(--coral)}
-.txs{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px}.txs li{display:flex;gap:8px;align-items:center;padding:3px 0}.txs li span{flex:1;overflow-wrap:anywhere}
-@media(max-width:980px){.flow{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:18px}.node:nth-child(5)::before{display:none}.grid2{grid-template-columns:1fr}.minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.wrap{padding:16px 14px 40px}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.node:nth-child(odd)::before{display:none}h1{font-size:22px}}
+.btn.sm{font-size:12px;padding:3px 10px}
+
+/* 钱包 */
+.addr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+.addr code{font:500 13px var(--mono);color:var(--ink)}
+.stats.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line2);font-size:13.5px}
+.kvs{margin-top:10px}.kvs .kv:first-child{border-top:0}
+.kv span{color:var(--muted)}.kv b{font:500 13.5px var(--mono);text-align:right;overflow-wrap:anywhere}
+
+/* 时间线：像一张流水账 */
+.tl{list-style:none;margin:12px 0 0;padding:0;max-height:560px;overflow:auto}
+.tl li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;padding:10px 4px 10px 0;border-top:1px solid var(--line2)}
+.tl li:first-child{border-top:0}
+.tl li.new{animation:flash 2.4s ease-out}
+@keyframes flash{0%{background:rgba(242,184,75,.16)}100%{background:transparent}}
+.tl time{color:var(--faint);font:12.5px var(--mono);padding-top:3px}
+.tl .h{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.tl .h b{font-size:14px;font-weight:600}
+.tl p{margin:2px 0 0;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.tl li.empty-row{display:block}
+
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.w3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 窄屏：轨道改成竖排 */
+@media(max-width:640px){
+  .wrap{padding:16px 14px 40px}
+  h1{font-size:21px}
+  .hero{padding:16px}
+  ol.rail{grid-template-columns:1fr}
+  ol.rail li{display:grid;grid-template-columns:var(--d) minmax(0,1fr);column-gap:12px;text-align:left;padding:0 0 12px;align-items:start}
+  ol.rail li::before{display:none}
+  ol.rail li::after{content:"";position:absolute;left:calc(var(--d) / 2 - 2px);top:var(--d);bottom:0;width:4px;background:var(--line2)}
+  ol.rail li:last-child::after{display:none}
+  ol.rail li.done::after{background:var(--gold)}
+  ol.rail .dot{grid-row:span 2;margin:0}
+  ol.rail b{padding-top:calc(var(--d) / 2 - 10px)}
+  dl.why{grid-template-columns:1fr;gap:2px}
+  dl.why dd{margin-bottom:8px}
+  .stats.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){ol.rail li.now .dot{animation:none;box-shadow:0 0 0 4px rgba(242,184,75,.3)}.tl li.new{animation:none}.bar i,ol.rail .dot{transition:none}}
 </style>
 </head>
 <body><div class="wrap">
 <header class="top">
- <div><div class="brand"><i>AI</i>AI Bank · 给 Agent 的授信层</div>
-  <h1>你做了什么，这里实时显示</h1>
-  <p class="lede">不是模拟：你在 Claude、终端或开发者平台里的每一步都会出现在这里。上面是 <b>Arbitrum 主网上的真实交易</b>，下面是 <b>演示账户</b>（借模型额度，演示数据）里你的真实操作。</p>
-  <div class="chips" id="chips"></div></div>
+ <div class="id"><i>AI</i>
+  <div><h1>AI Bank 实时流程</h1>
+   <p>你在 Claude、终端或开发者平台里的每一步，实时显示在这里<span class="info" tabindex="0" aria-label="说明">i<span class="pop" role="tooltip">不是模拟回放。上面是 Arbitrum 主网上的真实交易，结果按链上回执核对；下面是演示账户（借模型额度，演示数据）里你在 Claude 里的真实操作。</span></span></p>
+  </div>
+ </div>
+ <div class="chips" id="chips"></div>
 </header>
 
-<section class="sec">
- <h2>真实链上 · 一句话怎么变成一笔交易 <span class="r" id="flowsrc"></span></h2>
- <div class="flowhead" id="flowhead"></div>
- <div class="flow" id="flow"></div>
-</section>
+<div class="grid">
+ <div class="col">
+  <section class="card hero">
+   <h2>链上：一句话变成一笔交易 <span class="r" id="flowsrc"></span></h2>
+   <div class="sayrow"><p class="said" id="flowsay"></p><span id="flowstate"></span></div>
+   <ol class="rail" id="flow" style="--n:7"></ol>
+   <div id="flowwhy"></div>
+  </section>
 
-<div class="grid2">
- <section class="sec">
-  <h2>你的钱包（链上实时） <span class="r" id="snapt"></span></h2>
-  <div id="wallet"></div>
- </section>
- <section class="sec">
-  <h2>演示账户 · 额度用完，任务不停 <span class="r"><span class="tag t-demo">演示数据</span></span></h2>
-  <div class="flow" id="dflow" style="grid-template-columns:repeat(6,minmax(0,1fr))"></div>
-  <div id="demo"></div>
-  <div class="ctl" style="margin-top:10px"><button class="btn risk" data-a="shock">ETH 跌 30%</button><button class="btn" data-a="recover">价格恢复</button><button class="btn" data-a="advance">过 30 天</button><button class="btn" data-a="reset">重置演示账户</button></div>
+  <section class="card">
+   <h2>演示账户：额度用完，任务不停 <span class="r"><span class="tag t-demo">演示数据</span></span></h2>
+   <ol class="rail sm" id="dflow" style="--n:6"></ol>
+   <div id="demo"></div>
+   <div class="ctl"><button class="btn risk" data-a="shock">ETH 跌 30%</button><button class="btn" data-a="recover">价格恢复</button><button class="btn" data-a="advance">过 30 天</button><button class="btn" data-a="reset">重置演示账户</button></div>
+  </section>
+
+  <section class="card">
+   <h2>钱包 <span class="r" id="snapt"></span></h2>
+   <div id="wallet"></div>
+  </section>
+ </div>
+
+ <section class="card tlcard">
+  <h2>时间线<span class="info" tabindex="0" aria-label="标签说明">i<span class="pop" role="tooltip"><span class="tag t-chat">链上 · 对话</span> Claude 或终端里的真实连接器<br><span class="tag t-web">链上 · 网页</span> 开发者平台正式环境<br><span class="tag t-sbx">网页沙盒</span> 开发者平台沙盒<br><span class="tag t-demo">演示账户</span> Claude 里的演示连接器<br>交易状态按链上回执核对。</span></span>
+   <span class="r"><button class="btn sm" data-a="clear_web" title="只清网页上报的记录，链上交易不受影响">清空网页记录</button></span></h2>
+  <ul class="tl" id="tl"></ul>
  </section>
 </div>
-
-<section class="sec">
- <h2>时间线 · 全部真实操作 <span class="r"><button class="btn" data-a="clear_web" title="只清网页上报的记录，链上交易不受影响">清空网页记录</button></span></h2>
- <p class="sub"><span class="tag t-chat">链上 · 对话</span> Claude / 终端里的真实连接器　<span class="tag t-web">链上 · 网页</span> 开发者平台正式环境　<span class="tag t-sbx">网页沙盒</span> 开发者平台沙盒　<span class="tag t-demo">演示账户</span> Claude 里的演示连接器。交易状态按链上回执核对。</p>
- <ul class="tl" id="tl"></ul>
-</section>
 </div>
 <script>
 'use strict';
@@ -106,10 +196,11 @@ const strip=s=>String(s||'').replace(/<[^>]+>/g,'');
 const usd=v=>'$'+Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const n=(v,d=6)=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:d});
 const hm=t=>{const d=new Date(t*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-const ago=t=>{const s=Date.now()/1000-t;return s<60?'刚刚':s<3600?Math.floor(s/60)+' 分钟前':s<86400?Math.floor(s/3600)+' 小时前':Math.floor(s/86400)+' 天前'};
+const ago=t=>{const s=Math.max(0,Date.now()/1000-t);return s<60?'刚刚':s<3600?Math.floor(s/60)+' 分钟前':s<86400?Math.floor(s/3600)+' 小时前':Math.floor(s/86400)+' 天前'};
 const SCAN={42161:'https://arbiscan.io/tx/',8453:'https://basescan.org/tx/',10:'https://optimistic.etherscan.io/tx/'};
 const PROTO={deposit:'',withdraw_deposit:'',borrow:'',repay:'',swap:'Uniswap V3',revoke:'Aave / Uniswap',fund_agent:'Circle CCTP',bridge_in:'Across'};
 const ACT={deposit:'存款生息',withdraw_deposit:'取回存款',borrow:'抵押借款',repay:'还款取回',swap:'兑换',revoke:'撤销授权',fund_agent:'送到 Agent 钱包',bridge_in:'跨链进来'};
+const isOk=s=>s==='成功'||s==='success',isBad=s=>s==='失败'||s==='failed';
 let ST=null,LV=null,seen=new Set(),first=true,anim=null;
 
 async function poll(){try{const [a,b]=await Promise.all([fetch('/api/state').then(r=>r.json()),fetch('/api/live').then(r=>r.json())]);ST=a;LV=b;paint()}catch(e){}}
@@ -118,6 +209,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   const body=a==='shock'?{action:'shock',asset:'ETH',pct:-30}:a==='advance'?{action:'advance',days:30}:{action:a};
   if(a==='reset'&&!confirm('重置演示账户？只影响演示数据，不影响链上。'))return;
   await fetch('/api/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});poll()});
+
+/* 轨道：每个节点 {t 标题, sub 小字, c 状态 done/now/bad} */
+function rail(nodes){return nodes.map((x,i)=>`<li class="${x.c||''}"><span class="dot">${x.c==='done'?'✓':x.c==='bad'?'!':i+1}</span><b>${esc(x.t)}</b>${x.sub!=null?`<small>${esc(x.sub)}</small>`:''}</li>`).join('')}
 
 /* 链上：找最近一次真实活动（对话里的签名请求，或网页正式环境的操作），算它走到了哪一步 */
 function rcpt(h){return (LV.receipts||{})[h]}
@@ -129,47 +223,56 @@ function latestFlow(){
   if(!r&&!web.length)return null;
   if(r&&rt>=wt){const txs=(r.txs||[]).map(t=>({label:t.label,hash:t.hash,chain:t.chain||42161,st:rcpt(t.hash)||t.reported}));
     const p=r.params||{},proto=p.protocol==='aave'?'Aave V3':p.protocol==='morpho'?'Morpho':PROTO[r.action]||'';
-    return{src:'chat',agent:r.signer==='agent',say:r.summary,act:ACT[r.action]||r.action,why:strip(r.why)||(proto?'按你的指定：'+proto:'—'),proto,rules:r.confirm?(r.signer==='agent'?'超过确认线，要你在对话里明确确认':'超过确认线，签名页要先勾选确认'):'在主人规则内',status:r.status,txs,usd:r.usd,t:rt}}
+    return{src:'chat',agent:r.signer==='agent',say:r.summary,act:ACT[r.action]||r.action,why:strip(r.why)||(proto?'按你的指定：'+proto:'—'),proto,confirm:!!r.confirm,rules:r.confirm?(r.signer==='agent'?'超过确认线，要你在对话里明确确认':'超过确认线，签名页要先勾选确认'):'在主人规则内',status:r.status,txs,usd:r.usd,t:rt}}
   const after=web.filter(e=>!lastIntent||e.t>=lastIntent.t),txs=after.filter(e=>e.kind==='tx').map(e=>({label:e.label,hash:e.hash,chain:42161,st:rcpt(e.hash)||e.status}));
-  return{src:'web',say:lastIntent?lastIntent.label:'开发者平台正式环境',act:'',why:strip(lastIntent&&lastIntent.why)||'—',proto:lastIntent&&lastIntent.proto||'',rules:'在主人规则内',status:txs.length?'in_progress':'pending',txs,t:wt}}
-function stageOf(f){if(!f)return -1;if(f.status==='expired'&&!f.txs.length)return 3;
-  if(!f.txs.length)return 4;const ok=f.txs.filter(t=>t.st==='成功'||t.st==='success').length,bad=f.txs.some(t=>t.st==='失败'||t.st==='failed');
+  return{src:'web',say:lastIntent?lastIntent.label:'开发者平台正式环境',act:'',why:strip(lastIntent&&lastIntent.why)||'—',proto:lastIntent&&lastIntent.proto||'',confirm:false,rules:'在主人规则内',status:txs.length?'in_progress':'pending',txs,t:wt}}
+function stageOf(f){if(!f)return -1;if(f.status==='expired'&&!f.txs.length)return 4.5;
+  if(!f.txs.length)return 4;const ok=f.txs.filter(t=>isOk(t.st)).length,bad=f.txs.some(t=>isBad(t.st));
   if(bad)return 6.5;if((f.status==='done'||f.src==='web')&&ok===f.txs.length)return 7;return ok?6:5}
+const SRC={chat:['t-chat','链上 · 对话'],web:['t-web','链上 · 网页'],sbx:['t-sbx','网页沙盒'],demo:['t-demo','演示账户']};
+const srcTag=k=>`<span class="tag ${SRC[k][0]}">${SRC[k][1]}</span>`;
 function paintFlow(){const f=latestFlow(),s=stageOf(f);
-  $('#flowsrc').innerHTML=f?`<span class="tag ${f.src==='chat'?'t-chat':'t-web'}">${f.src==='chat'?'链上 · 对话':'链上 · 网页'}</span> ${ago(f.t)}`:'';
-  $('#flowhead').innerHTML=f?`<span class="say">「${esc(f.say)}」</span>${f.status==='expired'?'<span class="tag" style="background:rgba(255,122,107,.15);color:var(--coral)">链接已过期</span>':''}`:'';
-  if(!f){$('#flow').innerHTML='<div class="empty" style="grid-column:1/-1">还没有真实链上操作。在 Claude 里对真实连接器说一句「把 2 USDC 存进收益最高的」，或在开发者平台切到正式环境做一步，这里会一步步亮起来。</div>';return}
-  const ok=f.txs.filter(t=>t.st==='成功'||t.st==='success').length;
-  const N=[['你说一句话',f.act||'开始'],['选协议',f.why],['审查白名单','只用链上核对过的合约'],['查主人规则',f.rules],
-    [f.agent?'你在对话里确认':'你在钱包里签',f.agent?(f.txs.length?`Agent 钱包已签 ${f.txs.length} 笔`:'等你在对话里说「确认」'):(f.txs.length?`已签 ${f.txs.length} 笔`:'等你打开链接签名')],['协议执行',f.proto||(f.txs[0]?f.txs[f.txs.length-1].label:'—')],['链上回执',f.txs.length?`${ok}/${f.txs.length} 笔成功`:'—']];
-  $('#flow').innerHTML=N.map((x,i)=>{const c=s>=7||i<Math.floor(s)?'done':i===Math.floor(s)?(s%1?'bad':'now'):'';
-    return`<div class="node ${c}"><div class="bub">${c==='done'?'✓':i+1}</div><b>${x[0]}</b><small>${esc(x[1])}</small>${i===6&&f.txs.length?`<ul class="txs">${f.txs.slice(-4).map(t=>`<li><span>${esc(t.label)}</span><a target="_blank" rel="noopener" href="${SCAN[t.chain]||SCAN[42161]}${t.hash}" class="${t.st==='成功'||t.st==='success'?'ok':t.st==='失败'?'bad':'wait'}">${t.st==='成功'||t.st==='success'?'✓':t.st==='失败'?'✗':'…'}</a></li>`).join('')}</ul>`:''}</div>`}).join('')}
+  $('#flowsrc').innerHTML=f?`${srcTag(f.src)}<span>${ago(f.t)}</span>`:'';
+  if(!f){$('#flowsay').textContent='';$('#flowstate').innerHTML='';$('#flow').innerHTML='';
+    $('#flowwhy').innerHTML='<div class="empty">还没有真实链上操作。在 Claude 里对真实连接器说一句「把 2 USDC 存进收益最高的」，或在开发者平台切到正式环境做一步，这里会一步步亮起来。</div>';return}
+  const cnt=f.txs.length,ok=f.txs.filter(t=>isOk(t.st)).length;
+  const sign=f.status==='expired'&&!cnt?'签名链接过期，没签':f.agent?(cnt?`Agent 钱包已签 ${cnt} 笔`:'等你在对话里说「确认」'):(cnt?`已签 ${cnt} 笔`:'等你打开链接，在钱包里签');
+  $('#flowsay').textContent='「'+f.say+'」';
+  const st=f.status==='expired'&&!cnt?['bad','链接过期，没签']:s>=7?['ok','已上链']:s%1?['bad','有一笔失败']:s>=5?['wait','上链中']:s>=4?['wait',f.agent?'等你在对话里确认':'等你在钱包里签']:['wait','准备中'];
+  $('#flowstate').innerHTML=`<span class="state ${st[0]}">${st[1]}</span>`;
+  const N=[['你说一句话',f.act||'开始'],['选协议',f.proto||(f.why!=='—'?'按你的指定':'—')],['审查白名单','白名单内'],['查主人规则',f.confirm?'要你确认':'规则内'],
+    [f.agent?'你在对话里确认':'你在钱包里签',cnt?`已签 ${cnt} 笔`:f.status==='expired'?'链接过期':'等你'],['协议执行',f.proto||(cnt?f.txs[cnt-1].label:'—')],['链上回执',cnt?`${ok}/${cnt} 成功`:'—']];
+  const k=Math.floor(s);
+  $('#flow').innerHTML=rail(N.map((x,i)=>({t:x[0],sub:x[1],c:s>=7||i<k?'done':i===k?(s%1?'bad':'now'):''})));
+  const txs=cnt?`<dt>链上回执</dt><dd><ul class="txs">${f.txs.slice(-4).map(t=>`<li><span class="${isOk(t.st)?'ok':isBad(t.st)?'bad':'wait'}">${isOk(t.st)?'✓ 成功':isBad(t.st)?'✗ 失败':'… 等回执'}</span><span>${esc(t.label)}</span><a target="_blank" rel="noopener" href="${SCAN[t.chain]||SCAN[42161]}${esc(t.hash)}">链上记录</a></li>`).join('')}</ul></dd>`:'';
+  $('#flowwhy').innerHTML=`<dl class="why"><dt>为什么选它</dt><dd>${esc(f.why)}</dd><dt>主人规则</dt><dd>${esc(f.rules)}</dd><dt>签名</dt><dd>${esc(sign)}</dd>${txs}</dl>`}
 
 function paintWallet(){const s=LV.snapshot;
-  if(!s){$('#wallet').innerHTML=`<div class="empty">${LV.me?'读取中…':'还不知道你的钱包地址：在签名页或开发者平台正式环境连一次钱包就有了。'}</div>`;$('#snapt').textContent='';return}
-  const isAg=LV.agent&&LV.agent.address&&LV.agent.address.toLowerCase()===s.address.toLowerCase();$('#snapt').innerHTML=(isAg?'<span class="tag t-chat">Agent 钱包</span> ':'<span class="tag t-web">主钱包</span> ')+'更新于 '+ago(s.t);
+  if(!s){$('#wallet').innerHTML=`<div class="empty" style="margin-top:12px">${LV.me?'读取中…':'还不知道你的钱包地址：在签名页或开发者平台正式环境连一次钱包就有了。'}</div>`;$('#snapt').textContent='';return}
+  const isAg=LV.agent&&LV.agent.address&&LV.agent.address.toLowerCase()===s.address.toLowerCase();
+  $('#snapt').innerHTML=`Arbitrum 链上实时，更新于 ${ago(s.t)}`;
   const vs=s.morpho.vaults.filter(v=>v.usdc>0);
-  $('#wallet').innerHTML=`<div class="kv"><span>地址</span><b>${esc(s.address.slice(0,8))}…${esc(s.address.slice(-6))}</b></div>
-   <div class="minis"><div><small>ETH</small><b>${n(s.eth,5)}</b></div><div><small>USDC</small><b>${n(s.usdc,2)}</b></div><div><small>WETH</small><b>${n(s.weth,5)}</b></div><div><small>链</small><b>Arbitrum</b></div></div>
-   <div class="kv"><span>Aave 存款（USDC）</span><b>${n(s.aave.deposit_usdc,4)}</b></div>
+  $('#wallet').innerHTML=`<div class="addr"><span class="tag ${isAg?'t-chat':'t-web'}">${isAg?'Agent 钱包':'主钱包'}</span><code>${esc(s.address.slice(0,8))}…${esc(s.address.slice(-6))}</code></div>
+   <div class="stats w3"><div><small>USDC</small><b>${n(s.usdc,2)}</b></div><div><small>ETH</small><b>${n(s.eth,5)}</b></div><div><small>WETH</small><b>${n(s.weth,5)}</b></div></div>
+   <div class="kvs"><div class="kv"><span>Aave 存款</span><b>${n(s.aave.deposit_usdc,4)} USDC</b></div>
    <div class="kv"><span>Aave 抵押 / 借款</span><b>${n(s.aave.collateral_weth,5)} WETH / ${n(s.aave.debt_usdc,4)} USDC</b></div>
    <div class="kv"><span>Morpho 金库存款</span><b>${vs.length?vs.map(v=>`${esc(v.name)} ${n(v.usdc,4)}`).join('，'):'0'}</b></div>
-   <div class="kv"><span>Morpho 抵押 / 借款</span><b>${n(s.morpho.collateral_weth,5)} WETH / ${n(s.morpho.debt_usdc,4)} USDC</b></div>`}
+   <div class="kv"><span>Morpho 抵押 / 借款</span><b>${n(s.morpho.collateral_weth,5)} WETH / ${n(s.morpho.debt_usdc,4)} USDC</b></div></div>`}
 
 /* 演示账户：抵押 → 额度 → 跑任务 → 用完 → 自动借 → 还款 */
 function paintDemo(){const Y=ST.you,c=Y.credit,ev=ST.events.filter(e=>e.acct==='you');const has=k=>ev.some(e=>e.kind===k);
   const draws=ev.filter(e=>e.kind==='draw'),auto=draws.some(e=>/自动续上/.test(e.text));
   const st=[['存抵押',has('collateral')],['拿到额度',c.available_usd>0||draws.length>0],['Agent 跑任务',Y.tasks.length>0],['额度用完',has('runway')||auto||has('paused')],['自动借，不停',auto],['还款',has('repay')||has('settle')]];
   const cur=st.findIndex(x=>!x[1]);
-  $('#dflow').innerHTML=st.map((x,i)=>`<div class="node ${x[1]?'done':i===cur?'now':''}"><div class="bub">${x[1]?'✓':i+1}</div><b>${x[0]}</b></div>`).join('');
+  $('#dflow').innerHTML=rail(st.map((x,i)=>({t:x[0],c:x[1]?'done':i===cur?'now':''})));
   const t=Y.tasks[Y.tasks.length-1];
-  let tk='<div class="empty" style="padding:10px">在 Claude 里说「开始跑：把仓库迁到 TypeScript，60 步，每步 1.5 美元」</div>';
+  let tk='<div class="empty" style="margin-top:14px">在 Claude 里说「开始跑：把仓库迁到 TypeScript，60 步，每步 1.5 美元」</div>';
   if(t){const tot=t.total||1,ba=t.borrow_at==null?null:t.borrow_at,shown=anim&&anim.name===t.task?anim.v:t.done;
     const own=Math.min(shown,ba==null?shown:ba),bor=Math.max(0,shown-(ba==null?shown:ba));
-    tk=`<div class="task"><div class="nm"><span>「${esc(t.task)}」</span><b style="font-family:var(--num)">${Math.round(shown)}/${tot}</b></div>
-      <div class="bar"><i style="width:${own/tot*100}%;background:var(--mint)"></i><i style="width:${bor/tot*100}%;background:var(--gold)"></i></div>
-      <div class="legend"><span><i style="background:var(--mint)"></i>自己的额度在跑</span><span><i style="background:var(--gold)"></i>借来的额度在跑${ba!=null?`（从第 ${ba+1} 步起）`:''}</span></div></div>`}
-  $('#demo').innerHTML=`<div class="minis"><div><small>现在可借</small><b>${usd(c.available_usd)}</b></div><div><small>模型账户余额</small><b>${usd(Y.model_account_balance_usd)}</b></div><div><small>欠款</small><b>${usd(c.secured_owed_usd)}</b></div><div><small>抵押 · ETH 价</small><b>${usd(Y.collateral_value_usd)} · ${usd(ST.prices.ETH)}</b></div></div>${tk}`}
+    tk=`<div class="task"><div class="tname"><span>「${esc(t.task)}」</span><b>${Math.round(shown)}<small>/ ${tot} 步</small></b></div>
+      <div class="bar" role="img" aria-label="自己的额度跑了 ${Math.round(own)} 步，借来的额度跑了 ${Math.round(bor)} 步"><i class="own" style="width:${own/tot*100}%"></i><i class="bor" style="width:${bor/tot*100}%"></i></div>
+      <div class="legend"><span><i class="own"></i>自己的额度<b>${Math.round(own)} 步</b></span><span><i class="bor"></i>借来的额度<b>${Math.round(bor)} 步</b>${ba!=null?`（从第 ${ba+1} 步起）`:''}</span></div></div>`}
+  $('#demo').innerHTML=`${tk}<div class="stats"><div><small>现在可借</small><b>${usd(c.available_usd)}</b></div><div><small>模型账户余额</small><b>${usd(Y.model_account_balance_usd)}</b></div><div><small>欠款</small><b class="${c.secured_owed_usd>0?'owe':''}">${usd(c.secured_owed_usd)}</b></div><div><small>抵押</small><b>${usd(Y.collateral_value_usd)}</b><em>ETH ${usd(ST.prices.ETH)}</em></div></div>`}
 
 /* 时间线：四个来源合在一起 */
 function items(){const out=[];
@@ -179,18 +282,21 @@ function items(){const out=[];
     out.push({t:e.t,src:live?'web':'sbx',id:'w'+e.t+e.label,title:e.kind==='intent'?'开始：'+e.label:e.label||e.type,detail:e.kind==='intent'?strip(e.why):e.kind==='tx'?s:e.type,link:e.hash?SCAN[42161]+e.hash:'',st:s})}
   for(const e of ST.events.filter(e=>e.acct==='you'||e.kind==='price'))out.push({t:e.t,src:'demo',id:'d'+e.id,title:e.text,detail:''});
   return out.sort((a,b)=>b.t-a.t).slice(0,80)}
-const SRC={chat:['t-chat','链上 · 对话'],web:['t-web','链上 · 网页'],sbx:['t-sbx','网页沙盒'],demo:['t-demo','演示账户']};
 function paintTL(){const it=items();
-  $('#tl').innerHTML=it.length?it.map(x=>`<li class="${!first&&!seen.has(x.id)?'new':''}"><time>${hm(x.t)}</time><div><span class="tag ${SRC[x.src][0]}">${SRC[x.src][1]}</span> <b>${esc(x.title)}</b>${x.detail||x.link?`<p>${x.st?`<span class="${x.st==='成功'||x.st==='success'?'ok':x.st==='失败'||x.st==='failed'?'bad':'wait'}">${esc(x.detail)}</span>`:esc(x.detail)}${x.link?` · <a target="_blank" rel="noopener" href="${x.link}">链上记录</a>`:''}</p>`:''}</div></li>`).join(''):'<li><div></div><div class="empty">还没有操作。按演示脚本在 Claude 里说第一句话。</div></li>';
+  $('#tl').innerHTML=it.length?it.map(x=>`<li class="${!first&&!seen.has(x.id)?'new':''}"><time>${hm(x.t)}</time><div><div class="h">${srcTag(x.src)}<b>${esc(x.title)}</b></div>${x.detail||x.link?`<p>${x.st?`<span class="${isOk(x.st)?'ok':isBad(x.st)?'bad':'wait'}">${esc(x.detail)}</span>`:esc(x.detail)}${x.link?`　<a target="_blank" rel="noopener" href="${esc(x.link)}">链上记录</a>`:''}</p>`:''}</div></li>`).join(''):'<li class="empty-row"><div class="empty">还没有操作。按讲稿在 Claude 里说第一句话。</div></li>';
   it.forEach(x=>seen.add(x.id))}
 function chips(){const r=(LV.requests||[])[0],w=(LV.ingest||[]).slice(-1)[0],d=ST.events.filter(e=>e.acct==='you').slice(-1)[0];
-  const c=(on,txt,b)=>`<span class="chip"><span class="dot ${on?'on':''}"></span>${txt}<b>${b}</b></span>`;
-  $('#chips').innerHTML=c(!!r,'对话连接器 ',r?ago(Math.max(r.created,...(r.txs||[]).map(t=>t.t||0))):'还没用过')+c(!!w,'开发者平台 ',w?ago(w.t):'还没上报')+c(!!d,'演示账户 ',d?ago(d.t):'还没操作')+
-    (LV.error?`<span class="chip" style="color:var(--coral)">读链出错：${esc(LV.error)}</span>`:'')}
-/* 任务一下子跑完时，进度条按 3 秒动画走一遍，看清楚从哪一步开始用借来的额度 */
+  const c=(on,txt,b)=>`<span class="chip"><span class="d ${on?'on':''}"></span>${txt}<b>${b}</b></span>`;
+  $('#chips').innerHTML=c(!!r,'对话连接器',r?ago(Math.max(r.created,...(r.txs||[]).map(t=>t.t||0))):'还没用过')+c(!!w,'开发者平台',w?ago(w.t):'还没上报')+c(!!d,'演示账户',d?ago(d.t):'还没操作')+
+    (LV.error?`<span class="chip err">读链出错：${esc(LV.error)}</span>`:'')}
+/* 任务一下子跑完时，进度条按 3 秒动画走一遍，看清楚从哪一步开始用借来的额度。
+   页面在后台时动画帧不跑，所以另设一个定时器，3.3 秒后无论如何收尾 */
 function animTask(){const t=ST.you.tasks[ST.you.tasks.length-1];if(!t)return;const k=t.task+'|'+t.done;
   if(!animTask.k){animTask.k=k;return}if(animTask.k===k)return;const from=animTask.k.split('|')[0]===t.task?+animTask.k.split('|')[1]:0;animTask.k=k;
-  const t0=performance.now();anim={name:t.task,v:from};(function f(now){const p=Math.min(1,(now-t0)/3000);anim.v=from+(t.done-from)*p;paintDemo();if(p<1)requestAnimationFrame(f);else anim=null})(t0)}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const t0=performance.now(),me={name:t.task,v:from};anim=me;
+  (function f(now){if(anim!==me)return;const p=Math.min(1,Math.max(0,(now-t0)/3000));me.v=from+(t.done-from)*p;paintDemo();if(p<1)requestAnimationFrame(f);else anim=null})(t0);
+  setTimeout(()=>{if(anim===me){anim=null;paintDemo()}},3300)}
 function paint(){if(!ST||!LV)return;chips();paintFlow();paintWallet();animTask();paintDemo();paintTL();first=false}
 </script>
 </body>

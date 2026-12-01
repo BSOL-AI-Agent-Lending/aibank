@@ -889,19 +889,22 @@ ${dT(['场景','Agent 拿到什么','钱从哪来','怎么还'],[
  ['借 USDC 去链上交易','钱包里的 USDC','Aave、Morpho（挑利率低的）','随时还；抵押跌到清算线由底层协议清算']])}
 <h2>我们不做什么</h2>
 <ul><li>不托管私钥。签名在你的钱包或钱包服务商那里完成。</li><li>不做合约（杠杆）交易。</li><li>不是协议聚合器：聚合只是手段，我们提供的是授信。</li></ul>`},
- {g:'开始使用',id:'install',real:1,t:'安装',sub:'一条命令，把 AI Bank 装进 Claude 桌面版、Claude Code 和终端。大约 2 分钟。',body:`
+ {g:'开始使用',id:'install',real:1,t:'安装',sub:'一条命令装进 Claude 桌面版、Claude Code 和终端，再在 Claude 和终端里各演示一遍。安装约 2 分钟，演示约 5 分钟。',body:`
 ${dN('开始前',`<ul><li>一台 Mac（Agent 小钱包的私钥存在 macOS 钥匙串里）。</li><li>Claude 桌面版或 Claude Code，有一个就行；只用终端也可以。</li><li>要操作真实资产时，再准备一个装了钱包插件（MetaMask、Rabby 等）的浏览器，和 Arbitrum One 上的几 USDC、约 0.002 ETH。</li></ul>`)}
 <h2>1. 运行安装命令</h2>
 ${dS(['打开「终端」：按 ⌘ 空格，输入「终端」或 Terminal，回车。','复制下面这条命令，粘贴进终端，按回车。'])}
 ${dCP(INSTALL_CMD,'安装命令')}
 <p><b>做完应该看到：</b></p>
-${dC(`AI Bank 安装 v2026.11.30
+${dC(`AI Bank 安装 v2026.12.01-1530
 ✓ Python：/usr/bin/python3
 ✓ 文件放在 /Users/你/.aibank
 ✓ 命令 aibank 已加进 PATH（新开的终端窗口里生效）
 ✓ 两个连接器已装进：Claude 桌面版（重启 Claude 后生效）、Claude Code（新开的 claude 会话里生效）
 
-装好了。`)}
+装好了。接下来：
+  1. 重启 Claude 桌面版（完全退出再打开）；Claude Code 新开一个 claude 会话。
+  2. 在 Claude 里说：「用 AI Bank 沙盒看看我还能借多少」
+  3. 或者新开一个终端窗口，运行：aibank doctor   然后   aibank rates`)}
 ${dT(['安装命令做了什么','在哪里'],[
  ['放连接器和终端命令',dM('~/.aibank')],
  ['把 '+dM('aibank')+' 命令加进 PATH',dM('~/.zshrc')+' 末尾加一行'],
@@ -913,12 +916,28 @@ ${dT(['客户端','怎么做','做完应该看到'],[
  ['Claude 桌面版','完全退出（⌘Q）再打开','对话框下方的工具菜单里有 '+dM('aibank')+' 和 '+dM('aibank-live')],
  ['Claude Code','新开一个 '+dM('claude')+' 会话，输入 '+dM('/mcp'),'两个都显示 connected'],
  ['终端','新开一个终端窗口，运行 '+dM('aibank doctor'),'每一行都是 ✓']])}
-<h2>3. 试一下</h2>
-${dT(['在哪','做什么','应该看到'],[
- ['Claude','说「用 AI Bank 沙盒看看我的账户」','调用 '+dM('aibank_status')+'：钱包里有 2 ETH、200 USDC 测试资产，还没有抵押'],
- ['Claude','说「比较一下 Aave 和 Morpho 现在存 USDC 的利率」','调用 '+dM('aibank_live_rates')+'：链上实时利率'],
- ['终端',dM('aibank rates'),'同一组实时利率']])}
-<p>接着照 ${dL('quickstart','快速开始')} 在沙盒里借一笔、用一笔、还一笔。</p>
+<h2>3. 在 Claude 里演示（沙盒，不动真钱）</h2>
+<p>在 Claude 桌面版或 Claude Code 里，按顺序说这五句：</p>
+${dT(['你说','应该看到'],[
+ ['「用 AI Bank 沙盒看看我还能借多少」','钱包里有 2 ETH、200 USDC 测试资产，还没有抵押，可借 $0'],
+ ['「存 0.5 ETH 当抵押」','抵押市值约 $852，可借约 $540'],
+ ['「打开自动续额度，每天最多 50 美元」','已打开：模型额度用完时自动借一笔，每天不超过 $50'],
+ ['「模拟跑一个 40 步的任务，每步 0.5 美元」','第 7 步模型额度用完，自动借约 $17 续上，任务没停'],
+ ['「把欠款全部还清」','已还 $17.17，抵押都可以取回']])}
+<p>对话里能看到 Claude 调用了哪个工具（${dM('aibank_status')}、${dM('aibank_deposit_collateral')} 等）。借钱、存抵押之前 Claude 可能先讲清条件再问你，回答「同意」就行。每一步怎么算，见 ${dL('quickstart','快速开始')}。</p>
+<h2>4. 在终端里演示</h2>
+${dS(['新开一个终端窗口（装之前就开着的窗口还找不到 '+dM('aibank')+' 命令）。','依次运行下面三条。'])}
+${dT(['终端里运行','应该看到'],[
+ [dM('aibank doctor'),'每一行都是 ✓，最后一行「一切正常。」'],
+ [dM('aibank sandbox status'),'输出是 JSON：'+dM('collateral')+' 里是 ETH 0.5，'+dM('open_loans')+' 是空的。和 Claude 里是同一个沙盒账户，刚才做的都在'],
+ [dM('aibank rates'),'Aave、Morpho 现在存、借 USDC 的实时利率（读 Arbitrum 主网，不发交易）']])}
+<h2>5. 换成真实资产（可选）</h2>
+<p>这一步动真钱，只演示沙盒可以跳过。</p>
+${dS(['建 Agent 小钱包：在 Claude 里说「帮我建一个 Agent 钱包，主钱包是 0x…」，或者终端里运行 '+dM('aibank wallet create 0x你的主钱包地址')+'。会先问你，确认了才建。','从主钱包往 Agent 钱包转几 USDC 和约 0.002 ETH（Arbitrum One）。','说「把 2 USDC 存进收益最高的」：Claude 讲清选哪家、为什么、要发哪几笔，你确认后才发。'])}
+<p>两种签名方式和护栏见 ${dL('connect','接入 Agent')}。</p>
+<h2>6. 再演示一遍</h2>
+${dS(['终端里运行 '+dM('aibank uninstall')+'，输入 y 确认。Claude 里的两个连接器和 '+dM('~/.aibank')+' 会一起删掉。','完全退出 Claude 再打开：连接器没了，回到装之前的样子。','回到第 1 步。'])}
+${dN('卸载前注意',`<ul><li>卸载会删掉本机的主人规则、请求记录、沙盒数据和 Agent 钱包记录。Agent 钱包的私钥留在钥匙串里；钱包里有钱的话，先运行 ${dM('aibank return')} 退回主钱包。</li><li>这台电脑从没装过的话，运行 ${dM('aibank uninstall')} 会提示 ${dM('command not found: aibank')}，直接从第 1 步开始就行。</li></ul>`,'warn')}
 <h2>两个连接器</h2>
 ${dT(['连接器','用什么钱','能做什么'],[
  [dM('aibank')+'（沙盒）','模拟数据，不动真钱','存抵押、借模型额度、自动续额度、模拟跑任务、还款'],
@@ -928,7 +947,7 @@ ${dT(['要做什么','怎么做'],[['升级','再跑一次安装命令。你的�
 <h2>遇到问题</h2>
 ${dT(['看到什么','怎么办'],[
  ['「需要 Python 3.9 以上」','在终端运行 '+dM('xcode-select --install')+'，装好 Apple 命令行工具（自带 Python），再跑一次安装命令'],
- [dM('command not found: aibank'),'新开一个终端窗口；或者运行 '+dM('source ~/.zshrc')],
+ [dM('command not found: aibank'),'还没装过：先做第 1 步。装过了：新开一个终端窗口，或者运行 '+dM('source ~/.zshrc')],
  ['Claude 里没有连接器','确认完全退出过 Claude；运行 '+dM('aibank doctor')+' 看哪一项是 ✗；运行 '+dM('aibank setup')+' 重新装进 Claude'],
  ['终端里一直等着不动','签名链接模式在等你在浏览器钱包里签；签完会自动显示结果，按 Ctrl+C 可以先退出']])}`},
  {g:'开始使用',id:'quickstart',real:1,t:'快速开始',sub:'在沙盒里让你的 Agent 借一笔、用一笔、还一笔，大约 5 分钟。不动真钱。',body:`
@@ -1267,6 +1286,8 @@ const _lc=liveConnect;liveConnect=async function(){await _lc();if(L.me)report({k
 function closeM(){$('#mask').classList.remove('on')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 S=fresh();render();
+/* 链接带 #doc=install 这类锚点时，直接打开对应的开发文档页 */
+{const m=location.hash.match(/^#doc=(\w+)/);if(m&&DOCS.some(d=>d.id===m[1]))docGo(m[1])}
 </script>
 </body>
 </html>
