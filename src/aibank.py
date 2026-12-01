@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """aibank —— AI Bank 的终端命令（给 Agent 的授信层）
 
-和 Claude 里的两个连接器用的是同一套代码、同一份主人规则：
+和 Claude、ChatGPT 里的两个连接器用的是同一套代码、同一份主人规则：
   aibank-live  真实连接器，Arbitrum 主网，真实资产
   aibank       沙盒连接器，模拟数据，不动真钱
 
@@ -17,9 +17,9 @@ VERSION = "0.1.0"
 HELP = """AI Bank 终端命令 v%s
 
 开始
-  aibank doctor                    检查安装、Python、Claude 里的连接器
-  aibank setup                     把两个连接器装进 Claude 桌面版和 Claude Code（安装时已做过）
-  aibank uninstall                 从 Claude 里移除并删掉 ~/.aibank
+  aibank doctor                    检查安装、Python、Claude 和 ChatGPT 里的连接器
+  aibank setup                     把两个连接器装进 Claude 桌面版、Claude Code、ChatGPT 桌面版（安装时已做过）
+  aibank uninstall                 从 Claude、ChatGPT 里移除并删掉 ~/.aibank
 
 沙盒（模拟数据，不动真钱）
   aibank sandbox status            抵押、可借额度、欠款、模型账户余额
@@ -269,6 +269,16 @@ def servers():
     return {"aibank": {"command": py, "args": [SBX_PY, "--stdio"]}, "aibank-live": {"command": py, "args": [LIVE_PY, "--stdio"]}}
 
 
+# ChatGPT 桌面版和 Codex 共用 ~/.codex/config.toml，只认本机连接器从这里加（网页版 ChatGPT 读不到）。
+# 用它们自带的 codex 命令写配置，不手改 TOML；ChatGPT 桌面版里自带一份。
+CODEX_APPS = ["/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
+              os.path.expanduser("~/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex")]
+
+
+def codex_bin():
+    return shutil.which("codex") or next((p for p in CODEX_APPS if os.path.exists(p)), None)
+
+
 def cmd_setup(quiet=False):
     done = []
     # Claude 桌面版
@@ -291,8 +301,18 @@ def cmd_setup(quiet=False):
             r = subprocess.run([cc, "mcp", "add", n, "--scope", "user", "--", s["command"], *s["args"]], capture_output=True, text=True)
             if r.returncode != 0: print(f"  Claude Code 里加 {n} 没成功：{(r.stderr or r.stdout).strip()[:200]}")
         done.append("Claude Code（新开的 claude 会话里生效）")
+    # ChatGPT 桌面版 / Codex
+    cx = codex_bin()
+    if cx:
+        cfg = os.path.join(os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex"), "config.toml")
+        if os.path.exists(cfg): shutil.copy2(cfg, cfg + ".bak-aibank")
+        bad = 0
+        for n, s in servers().items():
+            r = subprocess.run([cx, "mcp", "add", n, "--", s["command"], *s["args"]], capture_output=True, text=True)
+            if r.returncode != 0: bad += 1; print(f"  ChatGPT 里加 {n} 没成功：{(r.stderr or r.stdout).strip()[:200]}")
+        if not bad: done.append("ChatGPT 桌面版和 Codex（重启 ChatGPT 后生效）")
     if done: ok("两个连接器已装进：" + "、".join(done))
-    else: print("没找到 Claude 桌面版或 Claude Code。装好其中一个后，再跑一次 aibank setup。")
+    else: print("没找到 Claude 桌面版、Claude Code 或 ChatGPT 桌面版。装好其中一个后，再跑一次 aibank setup。")
 
 
 def cmd_doctor():
@@ -314,11 +334,18 @@ def cmd_doctor():
         r = subprocess.run([cc, "mcp", "list"], capture_output=True, text=True)
         line("aibank-live" in r.stdout, "Claude Code 里有 aibank、aibank-live")
     else: print("· 没装 Claude Code（可以只用 Claude 桌面版或终端命令）")
+    cx = codex_bin()
+    if cx:
+        r = subprocess.run([cx, "mcp", "list", "--json"], capture_output=True, text=True)
+        try: names = {s["name"] for s in json.loads(r.stdout)}
+        except (ValueError, TypeError, KeyError): names = set()
+        line({"aibank", "aibank-live"} <= names, "ChatGPT 桌面版 / Codex 里有 aibank、aibank-live")
+    else: print("· 没装 ChatGPT 桌面版或 Codex（可选）")
     print("一切正常。" if good else "有问题：照上面 ✗ 的提示处理，或重新跑安装命令。")
 
 
 def cmd_uninstall():
-    if not ask(f"从 Claude 里移除两个连接器，并删掉 {HOME}？输入 y 确认："): die("没动。", 0)
+    if not ask(f"从 Claude、ChatGPT 里移除两个连接器，并删掉 {HOME}？输入 y 确认："): die("没动。", 0)
     if os.path.exists(DESKTOP_CFG):
         try:
             cfg = json.load(open(DESKTOP_CFG, encoding="utf-8"))
@@ -328,7 +355,10 @@ def cmd_uninstall():
     cc = shutil.which("claude")
     if cc:
         for n in ("aibank", "aibank-live"): subprocess.run([cc, "mcp", "remove", n, "--scope", "user"], capture_output=True)
-    agent = os.path.join(os.path.dirname(LIVE_PY), "agent.json")
+    cx = codex_bin()
+    if cx:
+        for n in ("aibank", "aibank-live"): subprocess.run([cx, "mcp", "remove", n], capture_output=True)
+    agent =os.path.join(os.path.dirname(LIVE_PY), "agent.json")
     if os.path.exists(agent):
         a = json.load(open(agent)); print(f"注意：Agent 钱包 {a['address']} 的私钥还在钥匙串里（服务名 aibank-agent-wallet）。钱包里有钱的话，先 aibank return 退回主钱包。")
     shutil.rmtree(HOME, ignore_errors=True)
