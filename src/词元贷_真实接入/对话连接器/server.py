@@ -880,7 +880,8 @@ def selftest():
     if code(T("aibank_live_prepare", action="swap", usdc=50)) != "over_limit": errs.append("usdc limit")
     if code(T("aibank_live_prepare", action="nuke")) != "bad_action": errs.append("bad action")
     if code(T("aibank_live_prepare", action="fund_agent", usdc=1, agent="nope")) != "bad_agent": errs.append("agent check")
-    if code(T("aibank_live_prepare", action="bridge_in", from_chain="solana", usdc=1)) != "bad_chain": errs.append("chain check")
+    # 跨链进来只能走签名链接；明确指定 signer=wallet，本机有没有 Agent 钱包结果都一样
+    if code(T("aibank_live_prepare", action="bridge_in", signer="wallet", from_chain="solana", usdc=1)) != "bad_chain": errs.append("chain check")
     if code(T("aibank_live_prepare", action="withdraw_deposit", protocol="evil-vault")) != "bad_protocol": errs.append("vault whitelist")
     if code(T("aibank_live_result", request_id="../../etc")) != "bad_request_id": errs.append("rid check")
     if code(T("aibank_live_execute", request_id="r_doesnotexist00000000")) != "not_found": errs.append("execute unknown")
